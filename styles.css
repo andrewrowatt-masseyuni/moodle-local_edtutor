@@ -40,6 +40,35 @@
     cursor: default;
 }
 
+/* Subtle green, matching the quiet outlined style of the No due date pill.
+   The text colour sits on an inner span: a colour set on the element itself
+   always beats one inherited from the link, however specific the theme's link
+   rule is (Snap colours every link with a very specific selector). */
+.local_edtutor-dashboard .local_edtutor-grade {
+    background-color: #ebf5ea;
+    border: 1px solid #b5d6b3;
+}
+
+.local_edtutor-dashboard .local_edtutor-grade-text {
+    color: #1d5a1b;
+}
+
+.local_edtutor-dashboard a.local_edtutor-grade:hover,
+.local_edtutor-dashboard a.local_edtutor-grade:focus {
+    background-color: #d6ebd4;
+    text-decoration: none;
+}
+
+.local_edtutor-dashboard a.local_edtutor-grade:hover .local_edtutor-grade-text,
+.local_edtutor-dashboard a.local_edtutor-grade:focus .local_edtutor-grade-text {
+    color: #15421a;
+}
+
+.local_edtutor-dashboard a.local_edtutor-grade:focus {
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem rgba(53, 122, 50, 0.4);
+}
+
 /* The red trim is shown only while an overdue item is actually visible: an
    overdue row the timeframe filter has not hidden, inside a course section or
    activity block the identity filter has not hidden. :has() re-evaluates as the

@@ -31,6 +31,7 @@ require(__DIR__ . '/../../config.php');
 
 $userid = optional_param('userid', 0, PARAM_INT); // 0 means log out of a login-as session.
 $courseid = optional_param('courseid', 0, PARAM_INT); // Optional course to land in.
+$cmid = optional_param('cmid', 0, PARAM_INT); // Optional activity to land on, takes precedence over courseid.
 
 $PAGE->set_url(new moodle_url('/local/edtutor/loginas.php', ['userid' => $userid]));
 $PAGE->set_context(context_system::instance());
@@ -53,7 +54,14 @@ if ($userid === 0) {
     redirect(new moodle_url('/local/edtutor/dashboard.php'));
 }
 
+// Resolve the landing activity before the session swap; the student's access
+// to it is checked by the activity's own view page.
+$cm = $cmid ? get_coursemodule_from_id('', $cmid, 0, false, IGNORE_MISSING) : false;
+
 \local_edtutor\loginas::loginas_student($userid);
+if ($cm) {
+    redirect(new moodle_url('/mod/' . $cm->modname . '/view.php', ['id' => $cm->id]));
+}
 if ($courseid) {
     redirect(new moodle_url('/course/view.php', ['id' => $courseid]));
 }

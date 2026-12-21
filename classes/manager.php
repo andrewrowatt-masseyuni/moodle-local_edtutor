@@ -273,6 +273,69 @@ class manager {
     }
 
     /**
+     * Grades for an activity that the given students can see, formatted for display.
+     *
+     * The gradebook is the source of truth: assignments only push a grade once
+     * it is released (marking workflow) and identities are revealed (blind
+     * marking), and quizzes hide their grade item, or hide it until the close
+     * date, according to their review options. A grade is therefore returned
+     * only when it exists and neither it nor its grade item is hidden,
+     * including "hidden until" dates that have not yet passed.
+     *
+     * @param \cm_info $cm Assignment or quiz course module.
+     * @param int[] $studentids Students to fetch grades for.
+     * @return string[] Grade descriptions such as "Grade: 95 / 100 - 95%", keyed by user id.
+     */
+    public static function get_visible_grades(\cm_info $cm, array $studentids): array {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+
+        if (empty($studentids)) {
+            return [];
+        }
+        $gradeitem = \grade_item::fetch([
+            'courseid' => $cm->course,
+            'itemtype' => 'mod',
+            'itemmodule' => $cm->modname,
+            'iteminstance' => $cm->instance,
+            'itemnumber' => 0,
+        ]);
+        if (!$gradeitem || $gradeitem->is_hidden()) {
+            return [];
+        }
+        $gradetype = (int)$gradeitem->gradetype;
+        if ($gradetype !== GRADE_TYPE_VALUE && $gradetype !== GRADE_TYPE_SCALE) {
+            return [];
+        }
+
+        $decimals = $gradeitem->get_decimals();
+        $range = (float)$gradeitem->grademax - (float)$gradeitem->grademin;
+        $grades = [];
+        foreach (\grade_grade::fetch_users_grades($gradeitem, $studentids, false) as $userid => $grade) {
+            $grade->grade_item = $gradeitem;
+            if ($grade->finalgrade === null || $grade->is_hidden()) {
+                continue;
+            }
+            $finalgrade = (float)$grade->finalgrade;
+            if ($gradetype === GRADE_TYPE_SCALE) {
+                $grades[$userid] = get_string(
+                    'gradescale',
+                    'local_edtutor',
+                    grade_format_gradevalue($finalgrade, $gradeitem, true, GRADE_DISPLAY_TYPE_REAL)
+                );
+                continue;
+            }
+            $percent = $range > 0 ? ($finalgrade - (float)$gradeitem->grademin) / $range * 100 : 0;
+            $grades[$userid] = get_string('gradevalue', 'local_edtutor', (object)[
+                'grade' => format_float($finalgrade, $decimals, true, true),
+                'max' => format_float((float)$gradeitem->grademax, $decimals, true, true),
+                'percent' => format_float($percent, $decimals, true, true),
+            ]);
+        }
+        return $grades;
+    }
+
+    /**
      * Last course access times for a set of students.
      *
      * @param int[] $studentids

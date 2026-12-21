@@ -25,11 +25,19 @@
     Extension tag. An activity without an effective due date is marked with a
     No due date pill, whether or not the work is submitted.
 
+    A grade the student can see is shown as a Grade pill. When the tutor may
+    log in as students the pill links to the activity in a login-as session,
+    so the grade and any feedback can be seen in context. The canloginas flag
+    is inherited from the parent template context.
+
     Classes required for JS:
     * none
 
     Classes required for CSS:
     * local_edtutor-noduedate - Subtle styling of the No due date pill.
+    * local_edtutor-grade - Subtle green styling of the Grade pill.
+    * local_edtutor-grade-text - Carries the Grade pill's text colour, so
+      themes that colour every link (e.g. Snap) cannot override it.
 
     Data attributes required for JS:
     * data-toggle="tooltip" - Bootstrap tooltip, initialised by the theme.
@@ -40,6 +48,9 @@
     * duedate - Effective due date (extension, override or default), formatted.
     * extension - Whether an extension is applied.
     * overdue - Whether the activity is overdue for this student.
+    * hasgrade - Whether the student can see a grade for this activity.
+    * gradetext - Formatted grade, e.g. "Grade: 95 / 100 - 95%".
+    * gradeurl - URL that logs in as the student and opens the activity (includes sesskey).
 
     Example context (json):
     {
@@ -47,7 +58,11 @@
         "hasduedate": true,
         "duedate": "Friday, 4 July 2025, 5:00 PM",
         "extension": true,
-        "overdue": true
+        "overdue": true,
+        "hasgrade": true,
+        "gradetext": "Grade: 95 / 100 - 95%",
+        "gradeurl": "https://example.com/local/edtutor/loginas.php?userid=3&cmid=12&sesskey=xyz",
+        "canloginas": true
     }
 }}
 {{#submitted}}
@@ -74,6 +89,15 @@
         </span>
     {{/overdue}}
 {{/submitted}}
+{{#hasgrade}}
+    {{#canloginas}}
+        <a class="badge local_edtutor-grade ml-1" href="{{gradeurl}}" data-toggle="tooltip"
+           title="{{#str}} gradetooltip, local_edtutor {{/str}}"><span class="local_edtutor-grade-text">{{gradetext}}</span></a>
+    {{/canloginas}}
+    {{^canloginas}}
+        <span class="badge local_edtutor-grade ml-1"><span class="local_edtutor-grade-text">{{gradetext}}</span></span>
+    {{/canloginas}}
+{{/hasgrade}}
 {{^hasduedate}}
     <span class="badge local_edtutor-noduedate ml-1" tabindex="0" data-toggle="tooltip"
           title="{{#str}} noduedatetooltip, local_edtutor {{/str}}">

@@ -44,6 +44,9 @@
     * duedate - Effective due date, formatted.
     * extension - Whether an extension is applied.
     * overdue - Whether the activity is overdue for this student.
+    * hasgrade - Whether the student can see a grade for this activity.
+    * gradetext - Formatted grade, e.g. "Grade: 95 / 100 - 95%".
+    * gradeurl - URL that logs in as the student and opens the activity (includes sesskey).
     * timeframe - Classification for the timeframe filter: submitted,
       overdue, upcoming or future.
     * assesshidden - Whether the tutor has hidden this assessment.
@@ -63,6 +66,9 @@
         "duedate": "Friday, 4 July 2025, 5:00 PM",
         "extension": true,
         "overdue": true,
+        "hasgrade": true,
+        "gradetext": "Grade: 95 / 100 - 95%",
+        "gradeurl": "https://example.com/local/edtutor/loginas.php?userid=3&cmid=12&sesskey=xyz",
         "timeframe": "overdue",
         "assesshidden": false,
         "hidden": false,

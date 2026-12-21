@@ -61,6 +61,20 @@ Feature: Education Tutors have a dashboard of their allocated students
     Then I should see "You are logged in as Student One" in the "page-footer" "region"
     And I should see "Course 1"
 
+  Scenario: A tutor sees a grade the student can see and opens it in context
+    Given the following "grade grades" exist:
+      | gradeitem    | user     | grade |
+      | Assignment 1 | student1 | 95    |
+    And I am on the "local_edtutor > dashboard" page logged in as "tutor1"
+    Then I should see "Grade: 95 / 100 - 95%" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Assignment 1')]//a[contains(@class, 'local_edtutor-grade')]" "xpath_element" should exist
+    And I hover "[data-region='local_edtutor-view-bystudent'] a.local_edtutor-grade" "css_element"
+    And I should see "Click to login as the student to see grade and any feedback in context" in the ".tooltip" "css_element"
+    When I click on "Grade: 95 / 100 - 95%" "link" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    Then I should see "You are logged in as Student One" in the "page-footer" "region"
+    And I should see "Assignment 1" in the "page-header" "region"
+    And I should see "Submission status"
+
   Scenario: A tutor opens the dashboard from the user menu
     Given I log in as "tutor1"
     When I follow "Education Tutor dashboard" in the user menu

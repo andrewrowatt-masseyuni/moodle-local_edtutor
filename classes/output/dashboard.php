@@ -24,7 +24,7 @@ use local_edtutor\manager;
  * The by-student and by-course views are both exported so the page can switch
  * between them client side without a reload. Assignments and quizzes are
  * listed in due date order, with activities that have no due date grouped
- * below them.
+ * below them. Grades the student can see are shown with each activity.
  *
  * Each activity row carries a timeframe classification and every row, section
  * and card an initial hidden flag matching the active status filter, so the
@@ -111,6 +111,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
 
         $assigns = [];
         $quizzes = [];
+        $grades = [];
         $studentcards = [];
         $pivot = [];
         $filterstudents = [];
@@ -150,6 +151,11 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         }
                         $status = manager::get_quiz_status($quizzes[$cm->id], $studentid);
                     }
+                    // Grades are fetched once per course module, for every allocated student.
+                    if (!isset($grades[$cm->id])) {
+                        $grades[$cm->id] = manager::get_visible_grades($cm, array_keys($students));
+                    }
+                    $gradetext = $grades[$cm->id][$studentid] ?? '';
 
                     $submiturl = (new \moodle_url('/local/edtutor/submit.php', [
                         'studentid' => $studentid,
@@ -172,6 +178,13 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         'sesskey' => sesskey(),
                     ]))->out(false);
 
+                    // The grade pill logs in as the student and lands on the activity itself.
+                    $gradeurl = (new \moodle_url('/local/edtutor/loginas.php', [
+                        'userid' => $studentid,
+                        'cmid' => $cm->id,
+                        'sesskey' => sesskey(),
+                    ]))->out(false);
+
                     $assesshidden = isset($hiddenassessments[$studentid . '-' . $cm->id]);
                     $rowtimeframe = self::timeframe_for(
                         $status->submitted,
@@ -185,6 +198,9 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         'duedate' => $status->duedate > 0 ? userdate($status->duedate) : '',
                         'extension' => $status->extension,
                         'overdue' => $status->overdue,
+                        'hasgrade' => $gradetext !== '',
+                        'gradetext' => $gradetext,
+                        'gradeurl' => $gradeurl,
                         'submiturl' => $submiturl,
                         'submittable' => $isassign,
                         'timeframe' => $rowtimeframe,
