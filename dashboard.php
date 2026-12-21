@@ -44,7 +44,8 @@ if (!in_array($view, ['bystudent', 'bycourse'], true)) {
 }
 
 $timeframe = get_user_preferences('local_edtutor_dashboard_timeframe', 'duesoon');
-if (!in_array($timeframe, ['all', 'graded', 'duesoon', 'duesoonnodue', 'overdue', 'hidden', 'noduedate'], true)) {
+$timeframes = ['overdue', 'duesoon', 'duesoonnodue', 'outstanding', 'noduedate', 'awaitinggrade', 'graded', 'hidden', 'all'];
+if (!in_array($timeframe, $timeframes, true)) {
     $timeframe = 'duesoon';
 }
 

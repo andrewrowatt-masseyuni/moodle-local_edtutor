@@ -53,13 +53,16 @@
     * courses - Course cards, see local_edtutor/dashboard_course_card.
     * filterstudents - Student filter options with id and label.
     * filtercourses - Course filter options with id and fullname.
-    * tfallselected - Whether the 'all' timeframe option is selected.
-    * tfduesoonselected - Whether the 'duesoon' timeframe option is selected.
-    * tfduesoonnodueselected - Whether the 'duesoonnodue' timeframe option is selected.
-    * tfoverdueselected - Whether the 'overdue' timeframe option is selected.
-    * tfgradedselected - Whether the 'graded' (show all graded assessments) option is selected.
-    * tfhiddenselected - Whether the 'hidden' (show only hidden) option is selected.
-    * tfnoduedateselected - Whether the 'noduedate' timeframe option is selected.
+    * upcomingdays - Number of days ahead that counts as due soon, shown in the status option labels.
+    * tfoverdueselected - Whether the 'overdue' status option is selected.
+    * tfduesoonselected - Whether the 'duesoon' (overdue or due soon) status option is selected.
+    * tfduesoonnodueselected - Whether the 'duesoonnodue' (overdue, due soon or no due date) status option is selected.
+    * tfoutstandingselected - Whether the 'outstanding' (all not yet submitted) status option is selected.
+    * tfnoduedateselected - Whether the 'noduedate' (not submitted, no due date) status option is selected.
+    * tfawaitinggradeselected - Whether the 'awaitinggrade' (submitted, awaiting grade) status option is selected.
+    * tfgradedselected - Whether the 'graded' status option is selected.
+    * tfhiddenselected - Whether the 'hidden' (hidden assessments) status option is selected.
+    * tfallselected - Whether the 'all' (everything except hidden) status option is selected.
     * bystudentempty - Whether the status filter hides every student card.
     * bycourseempty - Whether the status filter hides every course card.
 
@@ -83,11 +86,16 @@
                 "fullname": "Course 1"
             }
         ],
-        "tfallselected": false,
-        "tfduesoonselected": true,
+        "upcomingdays": 14,
         "tfoverdueselected": false,
+        "tfduesoonselected": true,
+        "tfduesoonnodueselected": false,
+        "tfoutstandingselected": false,
+        "tfnoduedateselected": false,
+        "tfawaitinggradeselected": false,
         "tfgradedselected": false,
         "tfhiddenselected": false,
+        "tfallselected": false,
         "bystudentempty": false,
         "bycourseempty": false,
         "hasstudents": true,
@@ -225,26 +233,32 @@
                 </label>
             </div>
             <select class="custom-select" id="local_edtutor-timeframe" data-action="local_edtutor-timeframe">
-                <option value="all" {{#tfallselected}}selected{{/tfallselected}}>
-                    {{#str}} timeframeall, local_edtutor {{/str}}
+                <option value="overdue" {{#tfoverdueselected}}selected{{/tfoverdueselected}}>
+                    {{#str}} timeframeoverdue, local_edtutor {{/str}}
+                </option>
+                <option value="duesoon" {{#tfduesoonselected}}selected{{/tfduesoonselected}}>
+                    {{#str}} timeframeduesoon, local_edtutor, {{upcomingdays}} {{/str}}
+                </option>
+                <option value="duesoonnodue" {{#tfduesoonnodueselected}}selected{{/tfduesoonnodueselected}}>
+                    {{#str}} timeframeduesoonnodue, local_edtutor, {{upcomingdays}} {{/str}}
+                </option>
+                <option value="outstanding" {{#tfoutstandingselected}}selected{{/tfoutstandingselected}}>
+                    {{#str}} timeframeoutstanding, local_edtutor {{/str}}
+                </option>
+                <option value="noduedate" {{#tfnoduedateselected}}selected{{/tfnoduedateselected}}>
+                    {{#str}} timeframenoduedate, local_edtutor {{/str}}
+                </option>
+                <option value="awaitinggrade" {{#tfawaitinggradeselected}}selected{{/tfawaitinggradeselected}}>
+                    {{#str}} timeframeawaitinggrade, local_edtutor {{/str}}
                 </option>
                 <option value="graded" {{#tfgradedselected}}selected{{/tfgradedselected}}>
                     {{#str}} timeframegraded, local_edtutor {{/str}}
                 </option>
-                <option value="duesoon" {{#tfduesoonselected}}selected{{/tfduesoonselected}}>
-                    {{#str}} timeframeduesoon, local_edtutor {{/str}}
-                </option>
-                <option value="duesoonnodue" {{#tfduesoonnodueselected}}selected{{/tfduesoonnodueselected}}>
-                    {{#str}} timeframeduesoonnodue, local_edtutor {{/str}}
-                </option>
-                <option value="overdue" {{#tfoverdueselected}}selected{{/tfoverdueselected}}>
-                    {{#str}} timeframeoverdue, local_edtutor {{/str}}
-                </option>
                 <option value="hidden" {{#tfhiddenselected}}selected{{/tfhiddenselected}}>
                     {{#str}} timeframehidden, local_edtutor {{/str}}
                 </option>
-                <option value="noduedate" {{#tfnoduedateselected}}selected{{/tfnoduedateselected}}>
-                    {{#str}} timeframenoduedate, local_edtutor {{/str}}
+                <option value="all" {{#tfallselected}}selected{{/tfallselected}}>
+                    {{#str}} timeframeall, local_edtutor {{/str}}
                 </option>
             </select>
         </div>

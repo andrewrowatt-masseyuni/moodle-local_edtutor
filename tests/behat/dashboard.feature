@@ -38,7 +38,7 @@ Feature: Education Tutors have a dashboard of their allocated students
     And I should see "Login as" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
     And "a[href*='submit.php']" "css_element" should exist in the "[data-region='local_edtutor-view-bystudent']" "css_element"
     And I should see "Set student preferences" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
-    And I set the field "Status" to "Show all"
+    And I set the field "Status" to "Everything (except hidden)"
     And I should see "Quiz 1" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
     And I should see "The following activities have no due date set" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
     And "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Quiz 1')]//span[contains(@class, 'local_edtutor-noduedate')]" "xpath_element" should be visible
@@ -68,7 +68,7 @@ Feature: Education Tutors have a dashboard of their allocated students
     And I am on the "local_edtutor > dashboard" page logged in as "tutor1"
     # A grade means the work was handed in by other means, so it is no longer outstanding.
     Then I should not see "Assignment 1" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
-    And I set the field "Status" to "Show all"
+    And I set the field "Status" to "Everything (except hidden)"
     And I should see "Grade: 95 / 100 - 95%" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
     And I should not see "Not submitted" in the "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Assignment 1')]" "xpath_element"
     And I should not see "Overdue" in the "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Assignment 1')]" "xpath_element"

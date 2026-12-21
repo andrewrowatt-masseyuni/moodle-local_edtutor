@@ -77,12 +77,15 @@ const getIdentityFilter = (root) => {
  *
  * @param {string} rowTimeframe One of submitted, overdue, upcoming or future.
  * @param {boolean} hasDueDate Whether an effective due date applies.
- * @param {string} filter One of all, duesoon, duesoonnodue, overdue or noduedate.
+ * @param {string} filter One of overdue, duesoon, duesoonnodue, outstanding, noduedate or all.
  * @returns {boolean}
  */
 const timeframeMatches = (rowTimeframe, hasDueDate, filter) => {
     if (filter === 'all') {
         return true;
+    }
+    if (filter === 'outstanding') {
+        return rowTimeframe !== 'submitted';
     }
     if (filter === 'overdue') {
         return rowTimeframe === 'overdue';
@@ -101,11 +104,13 @@ const timeframeMatches = (rowTimeframe, hasDueDate, filter) => {
  *
  * Assessments the tutor has hidden are shown only under the 'hidden' filter
  * and excluded from every other filter. The 'graded' filter shows every
- * assessment with a grade the student can see. Mirrors row_visible() in
+ * assessment with a grade the student can see, and the 'awaitinggrade'
+ * filter every submitted assessment without one. Mirrors row_visible() in
  * \local_edtutor\output\dashboard.
  *
  * @param {HTMLElement} row An activity or student row.
- * @param {string} filter One of all, graded, duesoon, duesoonnodue, overdue, hidden or noduedate.
+ * @param {string} filter One of overdue, duesoon, duesoonnodue, outstanding, noduedate,
+ *     awaitinggrade, graded, hidden or all.
  * @returns {boolean}
  */
 const rowMatches = (row, filter) => {
@@ -118,6 +123,9 @@ const rowMatches = (row, filter) => {
     }
     if (filter === 'graded') {
         return row.dataset.hasgrade === '1';
+    }
+    if (filter === 'awaitinggrade') {
+        return row.dataset.timeframe === 'submitted' && row.dataset.hasgrade !== '1';
     }
     return timeframeMatches(row.dataset.timeframe, row.dataset.hasduedate === '1', filter);
 };
