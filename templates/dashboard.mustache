@@ -55,8 +55,10 @@
     * filtercourses - Course filter options with id and fullname.
     * tfallselected - Whether the 'all' timeframe option is selected.
     * tfduesoonselected - Whether the 'duesoon' timeframe option is selected.
+    * tfduesoonnodueselected - Whether the 'duesoonnodue' timeframe option is selected.
     * tfoverdueselected - Whether the 'overdue' timeframe option is selected.
     * tfhiddenselected - Whether the 'hidden' (show only hidden) option is selected.
+    * tfnoduedateselected - Whether the 'noduedate' timeframe option is selected.
     * bystudentempty - Whether the status filter hides every student card.
     * bycourseempty - Whether the status filter hides every course card.
 
@@ -224,11 +226,17 @@
                 <option value="duesoon" {{#tfduesoonselected}}selected{{/tfduesoonselected}}>
                     {{#str}} timeframeduesoon, local_edtutor {{/str}}
                 </option>
+                <option value="duesoonnodue" {{#tfduesoonnodueselected}}selected{{/tfduesoonnodueselected}}>
+                    {{#str}} timeframeduesoonnodue, local_edtutor {{/str}}
+                </option>
                 <option value="overdue" {{#tfoverdueselected}}selected{{/tfoverdueselected}}>
                     {{#str}} timeframeoverdue, local_edtutor {{/str}}
                 </option>
                 <option value="hidden" {{#tfhiddenselected}}selected{{/tfhiddenselected}}>
                     {{#str}} timeframehidden, local_edtutor {{/str}}
+                </option>
+                <option value="noduedate" {{#tfnoduedateselected}}selected{{/tfnoduedateselected}}>
+                    {{#str}} timeframenoduedate, local_edtutor {{/str}}
                 </option>
             </select>
         </div>

@@ -44,7 +44,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
     /** @var string Active view, 'bystudent' or 'bycourse'. */
     protected string $view;
 
-    /** @var string Active status filter, 'all', 'duesoon', 'overdue' or 'hidden'. */
+    /** @var string Active status filter, see row_visible() for the values. */
     protected string $timeframe;
 
     /** @var bool Whether the tutor may log in as their allocated students. */
@@ -61,7 +61,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
      *
      * @param int $tutorid Tutor user id.
      * @param string $view Active view, 'bystudent' or 'bycourse'.
-     * @param string $timeframe Active status filter, 'all', 'duesoon', 'overdue' or 'hidden'.
+     * @param string $timeframe Active status filter, see row_visible() for the values.
      * @param bool $canloginas Whether the tutor may log in as their allocated students.
      * @param bool $cansubmit Whether the tutor may submit on behalf of their allocated students.
      * @param bool $cansetpreferences Whether the tutor may set preferences for their allocated students.
@@ -191,7 +191,12 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         'assesshidden' => $assesshidden,
                         'hideurl' => $hideurl,
                         'showurl' => $showurl,
-                        'hidden' => !self::row_visible($rowtimeframe, $assesshidden, $this->timeframe),
+                        'hidden' => !self::row_visible(
+                            $rowtimeframe,
+                            $status->duedate > 0,
+                            $assesshidden,
+                            $this->timeframe
+                        ),
                     ];
 
                     $activitiesdata[] = array_merge($statusdata, [
@@ -319,8 +324,10 @@ class dashboard implements \core\output\named_templatable, \renderable {
             'filtercourses' => $filtercourses,
             'tfallselected' => $this->timeframe === 'all',
             'tfduesoonselected' => $this->timeframe === 'duesoon',
+            'tfduesoonnodueselected' => $this->timeframe === 'duesoonnodue',
             'tfoverdueselected' => $this->timeframe === 'overdue',
             'tfhiddenselected' => $this->timeframe === 'hidden',
+            'tfnoduedateselected' => $this->timeframe === 'noduedate',
             'bystudentempty' => !empty($studentcards) && self::count_visible($studentcards) === 0,
             'bycourseempty' => !empty($coursecards) && self::count_visible($coursecards) === 0,
         ];
@@ -357,35 +364,49 @@ class dashboard implements \core\output\named_templatable, \renderable {
      * rule in the local_edtutor/dashboard AMD module.
      *
      * @param string $rowtimeframe Row classification from timeframe_for().
+     * @param bool $hasduedate Whether an effective due date applies.
      * @param bool $assesshidden Whether the tutor has hidden this assessment.
-     * @param string $filter Active filter, 'all', 'duesoon', 'overdue' or 'hidden'.
+     * @param string $filter Active filter, 'all', 'duesoon', 'duesoonnodue', 'overdue', 'hidden' or 'noduedate'.
      * @return bool
      */
-    private static function row_visible(string $rowtimeframe, bool $assesshidden, string $filter): bool {
+    private static function row_visible(
+        string $rowtimeframe,
+        bool $hasduedate,
+        bool $assesshidden,
+        string $filter
+    ): bool {
         if ($filter === 'hidden') {
             return $assesshidden;
         }
         if ($assesshidden) {
             return false;
         }
-        return self::timeframe_visible($rowtimeframe, $filter);
+        return self::timeframe_visible($rowtimeframe, $hasduedate, $filter);
     }
 
     /**
      * Whether a row with the given classification is visible under a timeframe filter.
      *
-     * Mirrors the client side rule in the local_edtutor/dashboard AMD module.
+     * Every filter except 'all' lists only outstanding work. Mirrors the client
+     * side rule in the local_edtutor/dashboard AMD module.
      *
      * @param string $rowtimeframe Row classification from timeframe_for().
-     * @param string $filter Active filter, 'all', 'duesoon' or 'overdue'.
+     * @param bool $hasduedate Whether an effective due date applies.
+     * @param string $filter Active filter, 'all', 'duesoon', 'duesoonnodue', 'overdue' or 'noduedate'.
      * @return bool
      */
-    private static function timeframe_visible(string $rowtimeframe, string $filter): bool {
+    private static function timeframe_visible(string $rowtimeframe, bool $hasduedate, string $filter): bool {
         if ($filter === 'all') {
             return true;
         }
         if ($filter === 'overdue') {
             return $rowtimeframe === 'overdue';
+        }
+        if ($filter === 'noduedate') {
+            return !$hasduedate && $rowtimeframe !== 'submitted';
+        }
+        if ($filter === 'duesoonnodue' && !$hasduedate) {
+            return $rowtimeframe !== 'submitted';
         }
         return $rowtimeframe === 'overdue' || $rowtimeframe === 'upcoming';
     }

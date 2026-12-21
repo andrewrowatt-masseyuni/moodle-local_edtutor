@@ -72,18 +72,26 @@ const getIdentityFilter = (root) => {
 /**
  * Whether a row's server-computed classification passes the timeframe filter.
  *
- * Mirrors timeframe_visible() in \local_edtutor\output\dashboard.
+ * Every filter except all lists only outstanding work. Mirrors
+ * timeframe_visible() in \local_edtutor\output\dashboard.
  *
  * @param {string} rowTimeframe One of submitted, overdue, upcoming or future.
- * @param {string} filter One of all, duesoon or overdue.
+ * @param {boolean} hasDueDate Whether an effective due date applies.
+ * @param {string} filter One of all, duesoon, duesoonnodue, overdue or noduedate.
  * @returns {boolean}
  */
-const timeframeMatches = (rowTimeframe, filter) => {
+const timeframeMatches = (rowTimeframe, hasDueDate, filter) => {
     if (filter === 'all') {
         return true;
     }
     if (filter === 'overdue') {
         return rowTimeframe === 'overdue';
+    }
+    if (filter === 'noduedate') {
+        return !hasDueDate && rowTimeframe !== 'submitted';
+    }
+    if (filter === 'duesoonnodue' && !hasDueDate) {
+        return rowTimeframe !== 'submitted';
     }
     return rowTimeframe === 'overdue' || rowTimeframe === 'upcoming';
 };
@@ -96,7 +104,7 @@ const timeframeMatches = (rowTimeframe, filter) => {
  * \local_edtutor\output\dashboard.
  *
  * @param {HTMLElement} row An activity or student row.
- * @param {string} filter One of all, duesoon, overdue or hidden.
+ * @param {string} filter One of all, duesoon, duesoonnodue, overdue, hidden or noduedate.
  * @returns {boolean}
  */
 const rowMatches = (row, filter) => {
@@ -107,7 +115,7 @@ const rowMatches = (row, filter) => {
     if (assessHidden) {
         return false;
     }
-    return timeframeMatches(row.dataset.timeframe, filter);
+    return timeframeMatches(row.dataset.timeframe, row.dataset.hasduedate === '1', filter);
 };
 
 /**

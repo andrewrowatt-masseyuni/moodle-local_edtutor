@@ -57,3 +57,41 @@ Feature: Education tutors can filter the dashboard
     And "//div[@data-region='local_edtutor-view-bycourse']//li[@data-region='local_edtutor-studentrow'][contains(., 'Bob Student')]" "xpath_element" should not be visible
     And "//div[@data-region='local_edtutor-view-bycourse']//li[@data-region='local_edtutor-studentrow'][not(contains(@class, 'local_edtutor-hidden'))][contains(., 'Bob Student')]" "xpath_element" should not exist
     And I should not see "Course 2" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+
+  Scenario: Filtering for assessments without a due date
+    Given the following "activities" exist:
+      | activity | course | idnumber | name           | assignsubmission_onlinetext_enabled | submissiondrafts |
+      | assign   | C1     | assign3  | Handed in work | 1                                   | 0                |
+    And the following "mod_assign > submissions" exist:
+      | assign  | user     | onlinetext |
+      | assign3 | student1 | My essay   |
+      | assign3 | student2 | My essay   |
+    And I am on the "local_edtutor > dashboard" page logged in as "tutor1"
+    When I set the field "Status" to "Show all"
+    Then I should see "Handed in work" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    When I set the field "Status" to "Show only overdue, upcoming, no due date assessments"
+    Then I should see "Quiz 1" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should see "Overdue assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Future assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Handed in work" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    When I set the field "Status" to "Show only unsubmitted assessments without a due date"
+    Then I should see "Quiz 1" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Handed in work" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Overdue assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Future assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    When I set the field "View" to "By course"
+    Then I should see "Quiz 1" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Handed in work" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Overdue assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Future assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    When I reload the page
+    Then the field "Status" matches value "Show only unsubmitted assessments without a due date"
+    And I should see "Quiz 1" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Handed in work" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Overdue assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Future assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    When I set the field "Status" to "Show only overdue, upcoming, no due date assessments"
+    Then I should see "Quiz 1" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should see "Overdue assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Future assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Handed in work" in the "[data-region='local_edtutor-view-bycourse']" "css_element"

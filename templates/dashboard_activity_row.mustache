@@ -31,8 +31,8 @@
       only while such a row is visible (see styles.css).
 
     Data attributes required for JS:
-    * data-region="local_edtutor-activityrow" with data-timeframe and
-      data-assesshidden
+    * data-region="local_edtutor-activityrow" with data-timeframe,
+      data-hasduedate and data-assesshidden
 
     Context variables required for this template:
     * cmid - Course module id.
@@ -74,6 +74,7 @@
 }}
 <div class="list-group-item px-0 py-2 d-flex flex-wrap align-items-center {{#overdue}}local_edtutor-overdue{{/overdue}} {{#hidden}}local_edtutor-hidden{{/hidden}}"
      data-region="local_edtutor-activityrow" data-timeframe="{{timeframe}}"
+     data-hasduedate="{{#hasduedate}}1{{/hasduedate}}{{^hasduedate}}0{{/hasduedate}}"
      data-assesshidden="{{#assesshidden}}1{{/assesshidden}}{{^assesshidden}}0{{/assesshidden}}">
     <span class="mr-2">
         <i class="{{iconclass}} mr-1" aria-hidden="true"></i>{{name}}
