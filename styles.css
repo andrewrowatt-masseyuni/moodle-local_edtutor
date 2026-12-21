@@ -32,6 +32,14 @@
     padding: .4em .6em;
 }
 
+/* Deliberately quieter than the status badges: outlined rather than filled. */
+.local_edtutor-dashboard .local_edtutor-noduedate {
+    color: #5c656d;
+    background-color: #f8f9fa;
+    border: 1px solid #ced4da;
+    cursor: default;
+}
+
 /* The red trim is shown only while an overdue item is actually visible: an
    overdue row the timeframe filter has not hidden, inside a course section or
    activity block the identity filter has not hidden. :has() re-evaluates as the

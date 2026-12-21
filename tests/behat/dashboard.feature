@@ -41,11 +41,16 @@ Feature: Education Tutors have a dashboard of their allocated students
     And I set the field "Status" to "Show all"
     And I should see "Quiz 1" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
     And I should see "The following activities have no due date set" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Quiz 1')]//span[contains(@class, 'local_edtutor-noduedate')]" "xpath_element" should be visible
+    And "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Assignment 1')]//span[contains(@class, 'local_edtutor-noduedate')]" "xpath_element" should not exist
+    And I hover "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Quiz 1')]//span[contains(@class, 'local_edtutor-noduedate')]" "xpath_element"
+    And I should see "I cannot see a due date for this activity" in the ".tooltip" "css_element"
     And "button[disabled]" "css_element" should exist in the "[data-region='local_edtutor-view-bystudent']" "css_element"
     And "[data-region='local_edtutor-view-bycourse'].d-none" "css_element" should exist
     When I set the field "View" to "By course"
     Then I should see "Course 1" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
     And "[data-region='local_edtutor-view-bystudent'].d-none" "css_element" should exist
+    And I should see "No due date" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
     And I reload the page
     And "[data-region='local_edtutor-view-bystudent'].d-none" "css_element" should exist
     And I should see "Course 1" in the "[data-region='local_edtutor-view-bycourse']" "css_element"

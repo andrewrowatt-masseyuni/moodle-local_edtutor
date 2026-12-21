@@ -22,13 +22,17 @@
 
     When the work is not submitted the effective due date is shown; if an
     extension (or quiz override) is applied it is that date, marked with an
-    Extension tag.
+    Extension tag. An activity without an effective due date is marked with a
+    No due date pill, whether or not the work is submitted.
 
     Classes required for JS:
     * none
 
+    Classes required for CSS:
+    * local_edtutor-noduedate - Subtle styling of the No due date pill.
+
     Data attributes required for JS:
-    * none
+    * data-toggle="tooltip" - Bootstrap tooltip, initialised by the theme.
 
     Context variables required for this template:
     * submitted - Whether the student has submitted.
@@ -70,3 +74,10 @@
         </span>
     {{/overdue}}
 {{/submitted}}
+{{^hasduedate}}
+    <span class="badge local_edtutor-noduedate ml-1" tabindex="0" data-toggle="tooltip"
+          title="{{#str}} noduedatetooltip, local_edtutor {{/str}}">
+        <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+        {{#str}} noduedate, local_edtutor {{/str}}
+    </span>
+{{/hasduedate}}
