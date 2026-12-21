@@ -20,7 +20,12 @@
     Submission status badges for one activity and student on the
     Education Tutor dashboard.
 
-    When the work is not submitted the effective due date is shown; if an
+    A visible grade overrides the submission status: a graded activity shows
+    only its Grade pill, never Submitted, Not submitted or Overdue. Without a
+    submission in Moodle the work is taken to have been handed in by some
+    other means.
+
+    When the work is not complete the effective due date is shown; if an
     extension (or quiz override) is applied it is that date, marked with an
     Extension tag. An activity without an effective due date is marked with a
     No due date pill, whether or not the work is submitted.
@@ -44,6 +49,7 @@
 
     Context variables required for this template:
     * submitted - Whether the student has submitted.
+    * complete - Whether the work is complete: submitted, or graded by some other means.
     * hasduedate - Whether a due date applies.
     * duedate - Effective due date (extension, override or default), formatted.
     * extension - Whether an extension is applied.
@@ -55,6 +61,7 @@
     Example context (json):
     {
         "submitted": false,
+        "complete": false,
         "hasduedate": true,
         "duedate": "Friday, 4 July 2025, 5:00 PM",
         "extension": true,
@@ -66,12 +73,14 @@
     }
 }}
 {{#submitted}}
-    <span class="badge badge-success">
-        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-        {{#str}} submitted, local_edtutor {{/str}}
-    </span>
+    {{^hasgrade}}
+        <span class="badge badge-success">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            {{#str}} submitted, local_edtutor {{/str}}
+        </span>
+    {{/hasgrade}}
 {{/submitted}}
-{{^submitted}}
+{{^complete}}
     <span class="badge badge-secondary">{{#str}} notsubmitted, local_edtutor {{/str}}</span>
     {{#hasduedate}}
         <span class="small ml-1">{{#str}} dueon, local_edtutor, {{duedate}} {{/str}}</span>
@@ -88,7 +97,7 @@
             {{#str}} overdue, local_edtutor {{/str}}
         </span>
     {{/overdue}}
-{{/submitted}}
+{{/complete}}
 {{#hasgrade}}
     {{#canloginas}}
         <a class="badge local_edtutor-grade ml-1" href="{{gradeurl}}" data-toggle="tooltip"

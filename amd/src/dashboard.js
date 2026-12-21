@@ -100,11 +100,12 @@ const timeframeMatches = (rowTimeframe, hasDueDate, filter) => {
  * Whether a row is visible under the active status filter.
  *
  * Assessments the tutor has hidden are shown only under the 'hidden' filter
- * and excluded from every other filter. Mirrors row_visible() in
+ * and excluded from every other filter. The 'graded' filter shows every
+ * assessment with a grade the student can see. Mirrors row_visible() in
  * \local_edtutor\output\dashboard.
  *
  * @param {HTMLElement} row An activity or student row.
- * @param {string} filter One of all, duesoon, duesoonnodue, overdue, hidden or noduedate.
+ * @param {string} filter One of all, graded, duesoon, duesoonnodue, overdue, hidden or noduedate.
  * @returns {boolean}
  */
 const rowMatches = (row, filter) => {
@@ -114,6 +115,9 @@ const rowMatches = (row, filter) => {
     }
     if (assessHidden) {
         return false;
+    }
+    if (filter === 'graded') {
+        return row.dataset.hasgrade === '1';
     }
     return timeframeMatches(row.dataset.timeframe, row.dataset.hasduedate === '1', filter);
 };

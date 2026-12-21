@@ -20,6 +20,9 @@
     One activity on the Education Tutor dashboard by-course view, listing the
     tutor's allocated students with their submission status and actions.
 
+    The submit on behalf button is offered only while the work is not
+    complete (neither submitted nor graded).
+
     Quizzes cannot be submitted on behalf of a student, so their action
     button is disabled with an explanatory tooltip. The capability flags are
     inherited from the parent template context.
@@ -36,7 +39,7 @@
     Data attributes required for JS:
     * data-region="local_edtutor-courseactivity"
     * data-region="local_edtutor-studentrow" with data-studentid,
-      data-timeframe, data-hasduedate and data-assesshidden
+      data-timeframe, data-hasduedate, data-hasgrade and data-assesshidden
 
     Context variables required for this template:
     * cmid - Course module id.
@@ -60,6 +63,7 @@
                 "fullname": "Student One",
                 "username": "27010001",
                 "submitted": false,
+                "complete": false,
                 "hasduedate": true,
                 "duedate": "Friday, 4 July 2025, 5:00 PM",
                 "extension": true,
@@ -87,6 +91,7 @@
             <li class="list-group-item px-0 py-2 d-flex flex-wrap align-items-center {{#overdue}}local_edtutor-overdue{{/overdue}} {{#hidden}}local_edtutor-hidden{{/hidden}}"
                 data-region="local_edtutor-studentrow" data-studentid="{{id}}" data-timeframe="{{timeframe}}"
                 data-hasduedate="{{#hasduedate}}1{{/hasduedate}}{{^hasduedate}}0{{/hasduedate}}"
+                data-hasgrade="{{#hasgrade}}1{{/hasgrade}}{{^hasgrade}}0{{/hasgrade}}"
                 data-assesshidden="{{#assesshidden}}1{{/assesshidden}}{{^assesshidden}}0{{/assesshidden}}">
                 <span class="mr-2">
                     <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{fullname}}
@@ -95,7 +100,7 @@
                 {{> local_edtutor/dashboard_activity_status }}
                 <span class="ml-auto text-nowrap">
                     {{> local_edtutor/dashboard_hide_toggle }}
-                    {{^submitted}}
+                    {{^complete}}
                         {{#cansubmit}}
                             {{#submittable}}
                                 <a class="btn btn-outline-primary btn-sm" href="{{submiturl}}">
@@ -113,7 +118,7 @@
                                 </span>
                             {{/submittable}}
                         {{/cansubmit}}
-                    {{/submitted}}
+                    {{/complete}}
                     {{#canloginas}}
                         <a class="btn btn-outline-primary btn-sm" href="{{loginasurl}}">
                             <i class="fa-solid fa-right-to-bracket mr-1" aria-hidden="true"></i>

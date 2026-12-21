@@ -187,6 +187,7 @@ $string['target'] = 'Target assignment';
 $string['timeframeall'] = 'Show all';
 $string['timeframeduesoon'] = 'Show only overdue or upcoming assessments';
 $string['timeframeduesoonnodue'] = 'Show only overdue, upcoming, no due date assessments';
+$string['timeframegraded'] = 'Show all graded assessments';
 $string['timeframehidden'] = 'Show only hidden assessments';
 $string['timeframenoduedate'] = 'Show only unsubmitted assessments without a due date';
 $string['timeframeoverdue'] = 'Show only overdue';

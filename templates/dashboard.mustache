@@ -57,6 +57,7 @@
     * tfduesoonselected - Whether the 'duesoon' timeframe option is selected.
     * tfduesoonnodueselected - Whether the 'duesoonnodue' timeframe option is selected.
     * tfoverdueselected - Whether the 'overdue' timeframe option is selected.
+    * tfgradedselected - Whether the 'graded' (show all graded assessments) option is selected.
     * tfhiddenselected - Whether the 'hidden' (show only hidden) option is selected.
     * tfnoduedateselected - Whether the 'noduedate' timeframe option is selected.
     * bystudentempty - Whether the status filter hides every student card.
@@ -85,6 +86,7 @@
         "tfallselected": false,
         "tfduesoonselected": true,
         "tfoverdueselected": false,
+        "tfgradedselected": false,
         "tfhiddenselected": false,
         "bystudentempty": false,
         "bycourseempty": false,
@@ -112,6 +114,7 @@
                                 "iconclass": "fa-solid fa-file-pen",
                                 "submittable": true,
                                 "submitted": false,
+                                "complete": false,
                                 "hasduedate": true,
                                 "duedate": "Friday, 4 July 2025, 5:00 PM",
                                 "extension": true,
@@ -127,6 +130,7 @@
                                 "iconclass": "fa-solid fa-clipboard-question",
                                 "submittable": false,
                                 "submitted": false,
+                                "complete": false,
                                 "hasduedate": false,
                                 "duedate": "",
                                 "extension": false,
@@ -157,6 +161,7 @@
                                 "fullname": "Student One",
                                 "username": "27010001",
                                 "submitted": false,
+                                "complete": false,
                                 "hasduedate": true,
                                 "duedate": "Friday, 4 July 2025, 5:00 PM",
                                 "extension": true,
@@ -222,6 +227,9 @@
             <select class="custom-select" id="local_edtutor-timeframe" data-action="local_edtutor-timeframe">
                 <option value="all" {{#tfallselected}}selected{{/tfallselected}}>
                     {{#str}} timeframeall, local_edtutor {{/str}}
+                </option>
+                <option value="graded" {{#tfgradedselected}}selected{{/tfgradedselected}}>
+                    {{#str}} timeframegraded, local_edtutor {{/str}}
                 </option>
                 <option value="duesoon" {{#tfduesoonselected}}selected{{/tfduesoonselected}}>
                     {{#str}} timeframeduesoon, local_edtutor {{/str}}

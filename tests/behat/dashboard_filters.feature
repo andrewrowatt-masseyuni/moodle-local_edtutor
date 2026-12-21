@@ -95,3 +95,34 @@ Feature: Education tutors can filter the dashboard
     And I should see "Overdue assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
     And I should not see "Future assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
     And I should not see "Handed in work" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+
+  Scenario: Filtering for graded assessments
+    Given the following "activities" exist:
+      | activity | course | idnumber | name        | assignsubmission_onlinetext_enabled | submissiondrafts |
+      | assign   | C2     | assign3  | Marked work | 1                                   | 0                |
+    And the following "mod_assign > submissions" exist:
+      | assign  | user     | onlinetext |
+      | assign3 | student2 | My essay   |
+    And the following "grade grades" exist:
+      | gradeitem     | user     | grade |
+      | Future assign | student2 | 80    |
+      | Marked work   | student2 | 70    |
+    And I am on the "local_edtutor > dashboard" page logged in as "tutor1"
+    When I set the field "Status" to "Show all graded assessments"
+    Then I should see "Future assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should see "Grade: 80 / 100 - 80%" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    # A grade overrides the submission status, whether or not the work was submitted in Moodle.
+    And I should see "Grade: 70 / 100 - 70%" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Submitted" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Not submitted" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Overdue assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Quiz 1" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Anne Student" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    When I reload the page
+    Then the field "Status" matches value "Show all graded assessments"
+    And I should see "Future assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should not see "Overdue assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    When I set the field "View" to "By course"
+    Then I should see "Future assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Overdue assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+    And I should not see "Course 1" in the "[data-region='local_edtutor-view-bycourse']" "css_element"

@@ -156,6 +156,10 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         $grades[$cm->id] = manager::get_visible_grades($cm, array_keys($students));
                     }
                     $gradetext = $grades[$cm->id][$studentid] ?? '';
+                    // A grade means the work was handed in by some other means (on paper,
+                    // by email, ...), so it counts as complete: never not submitted or overdue.
+                    $complete = $status->submitted || $gradetext !== '';
+                    $overdue = $status->overdue && !$complete;
 
                     $submiturl = (new \moodle_url('/local/edtutor/submit.php', [
                         'studentid' => $studentid,
@@ -187,17 +191,18 @@ class dashboard implements \core\output\named_templatable, \renderable {
 
                     $assesshidden = isset($hiddenassessments[$studentid . '-' . $cm->id]);
                     $rowtimeframe = self::timeframe_for(
-                        $status->submitted,
-                        $status->overdue,
+                        $complete,
+                        $overdue,
                         (int)$status->duedate,
                         $cutoff
                     );
                     $statusdata = [
                         'submitted' => $status->submitted,
+                        'complete' => $complete,
                         'hasduedate' => $status->duedate > 0,
                         'duedate' => $status->duedate > 0 ? userdate($status->duedate) : '',
                         'extension' => $status->extension,
-                        'overdue' => $status->overdue,
+                        'overdue' => $overdue,
                         'hasgrade' => $gradetext !== '',
                         'gradetext' => $gradetext,
                         'gradeurl' => $gradeurl,
@@ -210,6 +215,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         'hidden' => !self::row_visible(
                             $rowtimeframe,
                             $status->duedate > 0,
+                            $gradetext !== '',
                             $assesshidden,
                             $this->timeframe
                         ),
@@ -339,6 +345,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
             'filterstudents' => $filterstudents,
             'filtercourses' => $filtercourses,
             'tfallselected' => $this->timeframe === 'all',
+            'tfgradedselected' => $this->timeframe === 'graded',
             'tfduesoonselected' => $this->timeframe === 'duesoon',
             'tfduesoonnodueselected' => $this->timeframe === 'duesoonnodue',
             'tfoverdueselected' => $this->timeframe === 'overdue',
@@ -352,14 +359,14 @@ class dashboard implements \core\output\named_templatable, \renderable {
     /**
      * Classify an activity row for the timeframe filter.
      *
-     * @param bool $submitted Whether the student has submitted.
+     * @param bool $complete Whether the work is complete: submitted, or graded.
      * @param bool $overdue Whether the activity is overdue for the student.
      * @param int $duedate Effective due date timestamp, 0 when none.
      * @param int $cutoff Latest due date timestamp that still counts as upcoming.
      * @return string One of 'submitted', 'overdue', 'upcoming' or 'future'.
      */
-    private static function timeframe_for(bool $submitted, bool $overdue, int $duedate, int $cutoff): string {
-        if ($submitted) {
+    private static function timeframe_for(bool $complete, bool $overdue, int $duedate, int $cutoff): string {
+        if ($complete) {
             return 'submitted';
         }
         if ($overdue) {
@@ -376,18 +383,23 @@ class dashboard implements \core\output\named_templatable, \renderable {
      * Whether a row is visible under the active status filter.
      *
      * Assessments the tutor has hidden are shown only under the 'hidden'
-     * filter and excluded from every other filter. Mirrors the client side
-     * rule in the local_edtutor/dashboard AMD module.
+     * filter and excluded from every other filter. The 'graded' filter shows
+     * every assessment with a grade the student can see, whatever its due
+     * date. Mirrors the client side rule in the local_edtutor/dashboard AMD
+     * module.
      *
      * @param string $rowtimeframe Row classification from timeframe_for().
      * @param bool $hasduedate Whether an effective due date applies.
+     * @param bool $hasgrade Whether the student can see a grade for this assessment.
      * @param bool $assesshidden Whether the tutor has hidden this assessment.
-     * @param string $filter Active filter, 'all', 'duesoon', 'duesoonnodue', 'overdue', 'hidden' or 'noduedate'.
+     * @param string $filter Active filter, 'all', 'graded', 'duesoon', 'duesoonnodue', 'overdue', 'hidden'
+     *     or 'noduedate'.
      * @return bool
      */
     private static function row_visible(
         string $rowtimeframe,
         bool $hasduedate,
+        bool $hasgrade,
         bool $assesshidden,
         string $filter
     ): bool {
@@ -396,6 +408,9 @@ class dashboard implements \core\output\named_templatable, \renderable {
         }
         if ($assesshidden) {
             return false;
+        }
+        if ($filter === 'graded') {
+            return $hasgrade;
         }
         return self::timeframe_visible($rowtimeframe, $hasduedate, $filter);
     }
