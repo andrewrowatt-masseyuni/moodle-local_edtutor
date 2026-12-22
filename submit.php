@@ -125,7 +125,6 @@ if ($studentid && $courseid && $cmid) {
 }
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('submitonbehalf', 'local_edtutor'));
 
 if (empty($students)) {
     echo $OUTPUT->notification(get_string('nostudentsallocated', 'local_edtutor'), 'info');

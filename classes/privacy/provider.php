@@ -62,6 +62,11 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
             'studentid' => 'privacy:metadata:local_edtutor_hidden:studentid',
         ], 'privacy:metadata:local_edtutor_hidden');
 
+        $collection->add_database_table('local_edtutor_hiddencourse', [
+            'tutorid' => 'privacy:metadata:local_edtutor_hiddencourse:tutorid',
+            'studentid' => 'privacy:metadata:local_edtutor_hiddencourse:studentid',
+        ], 'privacy:metadata:local_edtutor_hiddencourse');
+
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:local_edtutor_files');
 
         $collection->add_user_preference(
@@ -128,6 +133,11 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
                 'local_edtutor_hidden',
                 'tutorid = :t3 OR studentid = :s3',
                 ['t3' => $userid, 's3' => $userid]
+            )
+            || $DB->record_exists_select(
+                'local_edtutor_hiddencourse',
+                'tutorid = :t4 OR studentid = :s4',
+                ['t4' => $userid, 's4' => $userid]
             );
 
         if ($hasdata) {
@@ -160,6 +170,8 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
         );
         $userlist->add_from_sql('tutorid', 'SELECT tutorid FROM {local_edtutor_hidden}', []);
         $userlist->add_from_sql('studentid', 'SELECT studentid FROM {local_edtutor_hidden}', []);
+        $userlist->add_from_sql('tutorid', 'SELECT tutorid FROM {local_edtutor_hiddencourse}', []);
+        $userlist->add_from_sql('studentid', 'SELECT studentid FROM {local_edtutor_hiddencourse}', []);
     }
 
     /**
@@ -211,6 +223,25 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
                 );
             }
 
+            $hiddencourses = $DB->get_records_select(
+                'local_edtutor_hiddencourse',
+                'tutorid = :t OR studentid = :s',
+                ['t' => $user->id, 's' => $user->id]
+            );
+            if ($hiddencourses) {
+                $data = array_map(function ($h) {
+                    return [
+                        'tutorid' => $h->tutorid,
+                        'studentid' => $h->studentid,
+                        'courseid' => $h->courseid,
+                    ];
+                }, array_values($hiddencourses));
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_edtutor'), get_string('hidecourse', 'local_edtutor')],
+                    (object)['hiddencourses' => $data]
+                );
+            }
+
             $submissions = $DB->get_records_select(
                 'local_edtutor_submission',
                 'tutorid = :t OR studentid = :s OR completedby = :c',
@@ -255,6 +286,7 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
         $DB->delete_records('local_edtutor_allocation');
         $DB->delete_records('local_edtutor_submission');
         $DB->delete_records('local_edtutor_hidden');
+        $DB->delete_records('local_edtutor_hiddencourse');
     }
 
     /**
@@ -311,6 +343,12 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
 
         $DB->delete_records_select(
             'local_edtutor_hidden',
+            "tutorid $insql OR studentid $insql2",
+            array_merge($params, $params2)
+        );
+
+        $DB->delete_records_select(
+            'local_edtutor_hiddencourse',
             "tutorid $insql OR studentid $insql2",
             array_merge($params, $params2)
         );

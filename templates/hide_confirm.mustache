@@ -17,9 +17,11 @@
 {{!
     @template local_edtutor/hide_confirm
 
-    Confirmation and warning page for hiding an assessment on the Education
-    Tutor dashboard. The Confirm control posts back to hide.php with a sesskey
-    and is styled with the Bootstrap danger class.
+    Confirmation and warning page for hiding an assessment, or a whole course,
+    for a student on the Education Tutor dashboard. The warning panel is the
+    plugin's own component (styled in styles.css), not a Bootstrap alert; its
+    Confirm control posts back to hide.php with a sesskey and is styled as a
+    danger button.
 
     Classes required for JS:
     * none
@@ -27,13 +29,17 @@
     Data attributes required for JS:
     * none
 
+    Classes required for CSS:
+    * local_edtutor-confirm, with its -icon, -body, -message, -warning and
+      -actions parts - The warning panel (see styles.css).
+
     Context variables required for this template:
     * message - The confirmation question, already escaped.
     * warning - Explanatory warning text, already escaped.
     * actionurl - Post target that performs the hide (hide.php).
-    * studentid - Student user id the assessment is hidden for.
-    * courseid - Course id of the assessment.
-    * cmid - Course module id of the assessment.
+    * studentid - Student user id the assessment or course is hidden for.
+    * courseid - Course id of the assessment, or of the course being hidden.
+    * cmid - Course module id of the assessment; 0 when hiding the course.
     * sesskey - Session key for the post request.
     * cancelurl - URL to return to the dashboard without hiding.
 
@@ -49,22 +55,29 @@
         "cancelurl": "https://example.com/local/edtutor/dashboard.php"
     }
 }}
-<div class="alert alert-warning" role="alert">
-    <p class="mb-2">
-        <i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>{{message}}
-    </p>
-    <p class="mb-0">{{warning}}</p>
+<div class="local_edtutor-confirm">
+    <div class="local_edtutor-confirm-icon" aria-hidden="true">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <div class="local_edtutor-confirm-body">
+        <div role="alert">
+            <p class="local_edtutor-confirm-message">{{message}}</p>
+            <p class="local_edtutor-confirm-warning">{{warning}}</p>
+        </div>
+        <form class="local_edtutor-confirm-actions" action="{{actionurl}}" method="post">
+            <input type="hidden" name="studentid" value="{{studentid}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            {{#cmid}}
+                <input type="hidden" name="cmid" value="{{cmid}}">
+            {{/cmid}}
+            <input type="hidden" name="action" value="hide">
+            <input type="hidden" name="confirm" value="1">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-danger">
+                <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                {{#str}} confirm {{/str}}
+            </button>
+            <a class="btn btn-secondary" href="{{cancelurl}}">{{#str}} cancel {{/str}}</a>
+        </form>
+    </div>
 </div>
-<form action="{{actionurl}}" method="post">
-    <input type="hidden" name="studentid" value="{{studentid}}">
-    <input type="hidden" name="courseid" value="{{courseid}}">
-    <input type="hidden" name="cmid" value="{{cmid}}">
-    <input type="hidden" name="action" value="hide">
-    <input type="hidden" name="confirm" value="1">
-    <input type="hidden" name="sesskey" value="{{sesskey}}">
-    <button type="submit" class="btn btn-danger">
-        <i class="fa-solid fa-eye-slash mr-1" aria-hidden="true"></i>
-        {{#str}} confirm {{/str}}
-    </button>
-    <a class="btn btn-secondary" href="{{cancelurl}}">{{#str}} cancel {{/str}}</a>
-</form>

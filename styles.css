@@ -110,3 +110,70 @@
 #local_edtutor-timeframe {
     max-width: 30ch;
 }
+/* Hide confirmation panel: the plugin's own warning component rather than a
+   Bootstrap alert. A quiet white panel with an amber warning badge, the
+   question in bold, the explanation muted below it and the actions in a
+   footer, so the page reads as one decision. Margins on the text are set
+   explicitly so theme paragraph spacing does not leak in. */
+.local_edtutor-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    max-width: 44rem;
+    margin-bottom: 1.5rem;
+    padding: 1.25rem 1.5rem;
+    background-color: #fff;
+    border: 1px solid #ebe5d6;
+    border-radius: 0.75rem;
+    box-shadow:
+        0 1px 2px rgba(16, 24, 40, 0.04),
+        0 4px 12px rgba(16, 24, 40, 0.06);
+}
+
+.local_edtutor-confirm-icon {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    color: #b45309;
+    font-size: 1.1rem;
+    background-color: #fef3c7;
+    border-radius: 50%;
+}
+
+.local_edtutor-confirm-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 0.125rem;
+}
+
+.local_edtutor-confirm-message {
+    margin: 0 0 0.375rem;
+    color: #1f2937;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.local_edtutor-confirm-warning {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.local_edtutor-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid #f1ece0;
+}
+
+.local_edtutor-confirm-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}

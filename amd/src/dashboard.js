@@ -19,9 +19,10 @@
  * Switches between the by-student and by-course views, filters both views by
  * one student or course (selecting one resets the other) and by status, and
  * persists the view and status choices as user preferences. Rows carry a
- * server-computed data-timeframe classification and a data-assesshidden flag,
- * so no date arithmetic happens client side. Assessments the tutor has hidden
- * are shown only under the "hidden" status filter.
+ * server-computed data-timeframe classification and data-assesshidden and
+ * data-coursehidden flags, so no date arithmetic happens client side.
+ * Assessments and courses the tutor has hidden are shown only under the
+ * "hidden" status filter; every assessment in a hidden course counts as hidden.
  *
  * @module     local_edtutor/dashboard
  * @copyright  2026 Andrew Rowatt <A.J.Rowatt@massey.ac.nz>
@@ -102,8 +103,8 @@ const timeframeMatches = (rowTimeframe, hasDueDate, filter) => {
 /**
  * Whether a row is visible under the active status filter.
  *
- * Assessments the tutor has hidden are shown only under the 'hidden' filter
- * and excluded from every other filter. The 'graded' filter shows every
+ * Assessments the tutor has hidden, directly or by hiding their course, are
+ * shown only under the 'hidden' filter and excluded from every other filter. The 'graded' filter shows every
  * assessment with a grade the student can see, and the 'awaitinggrade'
  * filter every submitted assessment without one. Mirrors row_visible() in
  * \local_edtutor\output\dashboard.
@@ -114,7 +115,7 @@ const timeframeMatches = (rowTimeframe, hasDueDate, filter) => {
  * @returns {boolean}
  */
 const rowMatches = (row, filter) => {
-    const assessHidden = row.dataset.assesshidden === '1';
+    const assessHidden = row.dataset.assesshidden === '1' || row.dataset.coursehidden === '1';
     if (filter === 'hidden') {
         return assessHidden;
     }
@@ -128,6 +129,27 @@ const rowMatches = (row, filter) => {
         return row.dataset.timeframe === 'submitted' && row.dataset.hasgrade !== '1';
     }
     return timeframeMatches(row.dataset.timeframe, row.dataset.hasduedate === '1', filter);
+};
+
+/**
+ * Whether a by-student course section is visible under the active status filter.
+ *
+ * A course the tutor has hidden shows, with all of its activities, only under
+ * the 'hidden' filter. Any other section shows while one of its rows does; a
+ * section with no activities at all shows only under the 'all' filter.
+ * Mirrors section_visible() in \local_edtutor\output\dashboard.
+ *
+ * @param {HTMLElement} section A course section.
+ * @param {number} visibleRows Number of the section's rows the filter shows.
+ * @param {number} totalRows Number of rows in the section.
+ * @param {string} filter Active status filter.
+ * @returns {boolean}
+ */
+const sectionMatches = (section, visibleRows, totalRows, filter) => {
+    if (section.dataset.coursehidden === '1') {
+        return filter === 'hidden';
+    }
+    return visibleRows > 0 || (filter === 'all' && totalRows === 0);
 };
 
 /**
@@ -182,9 +204,7 @@ const filterByStudentView = (view, identity, timeframe) => {
                         }
                     });
                     updateNoDueGroups(section, Selectors.activityrow);
-                    // A section with no activities at all only shows unfiltered,
-                    // matching the server-side initial render.
-                    sectionVisible = visibleRows > 0 || (timeframe === 'all' && !rows.length);
+                    sectionVisible = sectionMatches(section, visibleRows, rows.length, timeframe);
                 }
                 if (setVisible(section, sectionVisible)) {
                     visibleSections++;

@@ -27,6 +27,10 @@
     button is disabled with an explanatory tooltip. The capability flags are
     inherited from the parent template context.
 
+    When the tutor has hidden the course for a student, that student's row is
+    marked "Course hidden" and its hide toggle is replaced by a Show course
+    button, since showing the assessment alone would not reveal the row.
+
     Classes required for JS:
     * local_edtutor-hidden - Marker class applied to filtered-out elements.
 
@@ -39,7 +43,8 @@
     Data attributes required for JS:
     * data-region="local_edtutor-courseactivity"
     * data-region="local_edtutor-studentrow" with data-studentid,
-      data-timeframe, data-hasduedate, data-hasgrade and data-assesshidden
+      data-timeframe, data-hasduedate, data-hasgrade, data-assesshidden and
+      data-coursehidden
 
     Context variables required for this template:
     * cmid - Course module id.
@@ -48,7 +53,8 @@
     * submittable - Whether the activity supports submit on behalf.
     * hidden - Whether the status filter initially hides this activity.
     * students - Students with status fields, visible grade, timeframe
-      classification, initial hidden flag, hide/show URLs and action URLs.
+      classification, initial hidden flag, assessment and course hidden
+      flags, hide/show URLs and action URLs.
 
     Example context (json):
     {
@@ -70,12 +76,14 @@
                 "overdue": true,
                 "timeframe": "overdue",
                 "assesshidden": false,
+                "coursehidden": false,
                 "hidden": false,
                 "submittable": true,
                 "loginasurl": "https://example.com/local/edtutor/loginas.php?userid=3&sesskey=xyz",
                 "submiturl": "https://example.com/local/edtutor/submit.php?studentid=3&courseid=5&cmid=12",
                 "hideurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&cmid=12&action=hide",
-                "showurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&cmid=12&action=show&sesskey=xyz"
+                "showurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&cmid=12&action=show&sesskey=xyz",
+                "showcourseurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&action=show&sesskey=xyz"
             }
         ],
         "canloginas": true,
@@ -92,14 +100,23 @@
                 data-region="local_edtutor-studentrow" data-studentid="{{id}}" data-timeframe="{{timeframe}}"
                 data-hasduedate="{{#hasduedate}}1{{/hasduedate}}{{^hasduedate}}0{{/hasduedate}}"
                 data-hasgrade="{{#hasgrade}}1{{/hasgrade}}{{^hasgrade}}0{{/hasgrade}}"
-                data-assesshidden="{{#assesshidden}}1{{/assesshidden}}{{^assesshidden}}0{{/assesshidden}}">
+                data-assesshidden="{{#assesshidden}}1{{/assesshidden}}{{^assesshidden}}0{{/assesshidden}}"
+                data-coursehidden="{{#coursehidden}}1{{/coursehidden}}{{^coursehidden}}0{{/coursehidden}}">
                 <span class="mr-2">
                     <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{fullname}}
                     <small class="text-muted">({{username}})</small>
                 </span>
                 {{> local_edtutor/dashboard_activity_status }}
+                {{#coursehidden}}
+                    <span class="badge badge-secondary ml-1">{{#str}} coursehiddenbadge, local_edtutor {{/str}}</span>
+                {{/coursehidden}}
                 <span class="ml-auto text-nowrap">
-                    {{> local_edtutor/dashboard_hide_toggle }}
+                    {{#coursehidden}}
+                        {{> local_edtutor/dashboard_course_hide_toggle }}
+                    {{/coursehidden}}
+                    {{^coursehidden}}
+                        {{> local_edtutor/dashboard_hide_toggle }}
+                    {{/coursehidden}}
                     {{^complete}}
                         {{#cansubmit}}
                             {{#submittable}}

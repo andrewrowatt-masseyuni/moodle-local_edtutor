@@ -30,8 +30,9 @@ use local_edtutor\manager;
  * and card an initial hidden flag matching the active status filter, so the
  * first render is already filtered and the local_edtutor/dashboard AMD module
  * can refilter client side without a reload. A tutor may also hide individual
- * assessments for a student; those rows are excluded from every filter except
- * the "hidden" one, which shows only them.
+ * assessments, or whole courses, for a student; those rows and course sections
+ * are excluded from every filter except the "hidden" one, which shows only
+ * them. Every assessment in a hidden course counts as hidden.
  *
  * @package    local_edtutor
  * @copyright  2026 Andrew Rowatt <A.J.Rowatt@massey.ac.nz>
@@ -105,6 +106,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
         $students = manager::get_allocated_students($this->tutorid);
         $lastaccess = manager::get_last_course_access(array_keys($students));
         $hiddenassessments = manager::get_hidden_assessments($this->tutorid);
+        $hiddencourses = manager::get_hidden_courses($this->tutorid);
 
         $upcomingdays = (int)get_config('local_edtutor', 'upcomingdays') ?: 14;
         $cutoff = time() + $upcomingdays * DAYSECS;
@@ -132,6 +134,19 @@ class dashboard implements \core\output\named_templatable, \renderable {
                 $courseloginasurl = (new \moodle_url('/local/edtutor/loginas.php', [
                     'userid' => $studentid,
                     'courseid' => $courseid,
+                    'sesskey' => sesskey(),
+                ]))->out(false);
+                // Hiding a course leads to a confirmation page; showing it is direct.
+                $coursehidden = isset($hiddencourses[$studentid . '-' . $courseid]);
+                $hidecourseurl = (new \moodle_url('/local/edtutor/hide.php', [
+                    'studentid' => $studentid,
+                    'courseid' => $courseid,
+                    'action' => 'hide',
+                ]))->out(false);
+                $showcourseurl = (new \moodle_url('/local/edtutor/hide.php', [
+                    'studentid' => $studentid,
+                    'courseid' => $courseid,
+                    'action' => 'show',
                     'sesskey' => sesskey(),
                 ]))->out(false);
 
@@ -210,13 +225,14 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         'submittable' => $isassign,
                         'timeframe' => $rowtimeframe,
                         'assesshidden' => $assesshidden,
+                        'coursehidden' => $coursehidden,
                         'hideurl' => $hideurl,
                         'showurl' => $showurl,
                         'hidden' => !self::row_visible(
                             $rowtimeframe,
                             $status->duedate > 0,
                             $gradetext !== '',
-                            $assesshidden,
+                            $assesshidden || $coursehidden,
                             $this->timeframe
                         ),
                     ];
@@ -254,20 +270,26 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         'fullname' => fullname($student),
                         'username' => $student->username,
                         'loginasurl' => $courseloginasurl,
+                        'showcourseurl' => $showcourseurl,
                     ]);
                 }
 
                 [$withdue, $nodue] = self::split_by_duedate($activitiesdata);
                 $courseaccess = $lastaccess['percourse'][$studentid . '-' . $courseid] ?? 0;
-                // A section with no activities at all only shows under the unfiltered timeframe;
-                // the JS filter pass in local_edtutor/dashboard uses the same rule.
-                $sectionvisible = self::count_visible($activitiesdata) > 0
-                    || ($this->timeframe === 'all' && empty($activitiesdata));
+                $sectionvisible = self::section_visible(
+                    $coursehidden,
+                    self::count_visible($activitiesdata),
+                    count($activitiesdata),
+                    $this->timeframe
+                );
                 $coursesdata[] = [
                     'id' => $courseid,
                     'fullname' => $coursename,
                     'loginasurl' => $courseloginasurl,
                     'lastaccess' => $courseaccess ? userdate($courseaccess) : get_string('never'),
+                    'coursehidden' => $coursehidden,
+                    'hidecourseurl' => $hidecourseurl,
+                    'showcourseurl' => $showcourseurl,
                     'hasactivities' => !empty($activitiesdata),
                     'hasdueactivities' => !empty($withdue),
                     'activities' => $withdue,
@@ -383,10 +405,33 @@ class dashboard implements \core\output\named_templatable, \renderable {
     }
 
     /**
+     * Whether a by-student course section is visible under the active status filter.
+     *
+     * A course the tutor has hidden for the student is shown, with all of its
+     * activities, only under the 'hidden' filter. Any other section shows
+     * while at least one of its activity rows does; a section with no
+     * activities at all shows only under the unfiltered 'all' filter. Mirrors
+     * the client side rule in the local_edtutor/dashboard AMD module.
+     *
+     * @param bool $coursehidden Whether the tutor has hidden this course for the student.
+     * @param int $visiblerows Number of the section's activity rows the filter shows.
+     * @param int $totalrows Number of activity rows in the section.
+     * @param string $filter Active filter, see row_visible() for the values.
+     * @return bool
+     */
+    private static function section_visible(bool $coursehidden, int $visiblerows, int $totalrows, string $filter): bool {
+        if ($coursehidden) {
+            return $filter === 'hidden';
+        }
+        return $visiblerows > 0 || ($filter === 'all' && $totalrows === 0);
+    }
+
+    /**
      * Whether a row is visible under the active status filter.
      *
-     * Assessments the tutor has hidden are shown only under the 'hidden'
-     * filter and excluded from every other filter. The 'graded' filter shows
+     * Assessments the tutor has hidden, directly or by hiding their course,
+     * are shown only under the 'hidden' filter and excluded from every other
+     * filter. The 'graded' filter shows
      * every assessment with a grade the student can see, whatever its due
      * date, and the 'awaitinggrade' filter every submitted assessment without
      * one. Mirrors the client side rule in the local_edtutor/dashboard AMD
@@ -395,7 +440,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
      * @param string $rowtimeframe Row classification from timeframe_for().
      * @param bool $hasduedate Whether an effective due date applies.
      * @param bool $hasgrade Whether the student can see a grade for this assessment.
-     * @param bool $assesshidden Whether the tutor has hidden this assessment.
+     * @param bool $assesshidden Whether the tutor has hidden this assessment or its course.
      * @param string $filter Active filter, 'overdue', 'duesoon', 'duesoonnodue', 'outstanding',
      *     'noduedate', 'awaitinggrade', 'graded', 'hidden' or 'all'.
      * @return bool

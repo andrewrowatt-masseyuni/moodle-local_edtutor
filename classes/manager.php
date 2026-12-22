@@ -102,6 +102,58 @@ class manager {
     }
 
     /**
+     * Courses a tutor has hidden, as a set keyed by "studentid-courseid".
+     *
+     * @param int $tutorid
+     * @return array Map of "studentid-courseid" => true for each hidden course.
+     */
+    public static function get_hidden_courses(int $tutorid): array {
+        global $DB;
+        $records = $DB->get_records('local_edtutor_hiddencourse', ['tutorid' => $tutorid], '', 'id, studentid, courseid');
+        $map = [];
+        foreach ($records as $record) {
+            $map[$record->studentid . '-' . $record->courseid] = true;
+        }
+        return $map;
+    }
+
+    /**
+     * Hide or show one course, with all of its assessments, for a student on the tutor's dashboard.
+     *
+     * Hiding is idempotent: a repeated hide keeps the single existing record,
+     * and showing a course that is not hidden is a no-op.
+     *
+     * @param int $tutorid
+     * @param int $studentid
+     * @param int $courseid
+     * @param bool $hidden True to hide the course, false to show it again.
+     */
+    public static function set_course_hidden(int $tutorid, int $studentid, int $courseid, bool $hidden): void {
+        global $DB;
+        $existing = $DB->get_record('local_edtutor_hiddencourse', [
+            'tutorid' => $tutorid,
+            'studentid' => $studentid,
+            'courseid' => $courseid,
+        ]);
+        if ($hidden) {
+            if ($existing) {
+                return;
+            }
+            $now = time();
+            $DB->insert_record('local_edtutor_hiddencourse', (object)[
+                'tutorid' => $tutorid,
+                'studentid' => $studentid,
+                'courseid' => $courseid,
+                'usermodified' => $tutorid,
+                'timecreated' => $now,
+                'timemodified' => $now,
+            ]);
+        } else if ($existing) {
+            $DB->delete_records('local_edtutor_hiddencourse', ['id' => $existing->id]);
+        }
+    }
+
+    /**
      * Forum email digest type options, keyed by the user.maildigest value.
      *
      * The keys and labels match the user's own forum preferences page.

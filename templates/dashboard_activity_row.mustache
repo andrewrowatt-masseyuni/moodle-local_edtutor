@@ -35,7 +35,7 @@
 
     Data attributes required for JS:
     * data-region="local_edtutor-activityrow" with data-timeframe,
-      data-hasduedate, data-hasgrade and data-assesshidden
+      data-hasduedate, data-hasgrade, data-assesshidden and data-coursehidden
 
     Context variables required for this template:
     * cmid - Course module id.
@@ -54,6 +54,7 @@
     * timeframe - Classification for the timeframe filter: submitted,
       overdue, upcoming or future.
     * assesshidden - Whether the tutor has hidden this assessment.
+    * coursehidden - Whether the tutor has hidden this assessment's course.
     * hidden - Whether the status filter initially hides this row.
     * submiturl - URL of the submit on behalf page for this activity.
     * hideurl - URL of the hide confirmation page for this assessment.
@@ -76,6 +77,7 @@
         "gradeurl": "https://example.com/local/edtutor/loginas.php?userid=3&cmid=12&sesskey=xyz",
         "timeframe": "overdue",
         "assesshidden": false,
+        "coursehidden": false,
         "hidden": false,
         "submiturl": "https://example.com/local/edtutor/submit.php?studentid=3&courseid=5&cmid=12",
         "hideurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&cmid=12&action=hide",
@@ -87,7 +89,8 @@
      data-region="local_edtutor-activityrow" data-timeframe="{{timeframe}}"
      data-hasduedate="{{#hasduedate}}1{{/hasduedate}}{{^hasduedate}}0{{/hasduedate}}"
      data-hasgrade="{{#hasgrade}}1{{/hasgrade}}{{^hasgrade}}0{{/hasgrade}}"
-     data-assesshidden="{{#assesshidden}}1{{/assesshidden}}{{^assesshidden}}0{{/assesshidden}}">
+     data-assesshidden="{{#assesshidden}}1{{/assesshidden}}{{^assesshidden}}0{{/assesshidden}}"
+     data-coursehidden="{{#coursehidden}}1{{/coursehidden}}{{^coursehidden}}0{{/coursehidden}}">
     <span class="mr-2">
         <i class="{{iconclass}} mr-1" aria-hidden="true"></i>{{name}}
     </span>

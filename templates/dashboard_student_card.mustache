@@ -23,7 +23,9 @@
     can access in each, in due date order with activities that have no due
     date grouped below. A red left edge (styled in styles.css) emphasises the
     card only while it shows an overdue activity, so it clears when the filter
-    hides every overdue row. The capability flags and preferences URL are
+    hides every overdue row. The tutor can hide a course for the student; a
+    hidden course section, and every activity row in it, shows only under the
+    "hidden" status filter. The capability flags and preferences URL are
     inherited from the parent template context.
 
     Classes required for JS:
@@ -35,7 +37,8 @@
 
     Data attributes required for JS:
     * data-region="local_edtutor-studentcard" with data-studentid
-    * data-region="local_edtutor-coursesection" with data-courseid
+    * data-region="local_edtutor-coursesection" with data-courseid and
+      data-coursehidden
     * data-region="local_edtutor-noduegroup"
 
     Context variables required for this template:
@@ -49,7 +52,9 @@
       from a course row lands in that course.
     * hascourses - Whether the student is enrolled in any course.
     * courses - Courses with their activities and submission statuses. Each
-      carries hidden and noduehidden flags for the initial filtered render.
+      carries hidden and noduehidden flags for the initial filtered render,
+      and a coursehidden flag with hidecourseurl and showcourseurl, see
+      local_edtutor/dashboard_course_hide_toggle.
 
     Example context (json):
     {
@@ -66,6 +71,9 @@
                 "fullname": "Course 1",
                 "loginasurl": "https://example.com/local/edtutor/loginas.php?userid=3&courseid=5&sesskey=xyz",
                 "lastaccess": "Tuesday, 1 July 2025, 9:00 AM",
+                "coursehidden": false,
+                "hidecourseurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&action=hide",
+                "showcourseurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&action=show&sesskey=xyz",
                 "hasactivities": true,
                 "hasdueactivities": true,
                 "hidden": false,
@@ -84,6 +92,7 @@
                         "overdue": true,
                         "timeframe": "overdue",
                         "assesshidden": false,
+                        "coursehidden": false,
                         "hidden": false,
                         "submiturl": "https://example.com/local/edtutor/submit.php?studentid=3&courseid=5&cmid=12",
                         "hideurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&cmid=12&action=hide",
@@ -105,6 +114,7 @@
                         "overdue": false,
                         "timeframe": "future",
                         "assesshidden": false,
+                        "coursehidden": false,
                         "hidden": true,
                         "submiturl": "https://example.com/local/edtutor/submit.php?studentid=3&courseid=5&cmid=13",
                         "hideurl": "https://example.com/local/edtutor/hide.php?studentid=3&courseid=5&cmid=13&action=hide",
@@ -142,14 +152,19 @@
         </div>
         {{#courses}}
             <div class="border-top pt-2 mt-2 local_edtutor-block {{#hidden}}local_edtutor-hidden{{/hidden}}"
-                 data-region="local_edtutor-coursesection" data-courseid="{{id}}">
+                 data-region="local_edtutor-coursesection" data-courseid="{{id}}"
+                 data-coursehidden="{{#coursehidden}}1{{/coursehidden}}{{^coursehidden}}0{{/coursehidden}}">
                 <div class="d-flex flex-wrap align-items-center">
                     <h6 class="mb-0 mr-2">
                         <i class="fa-solid fa-graduation-cap mr-1" aria-hidden="true"></i>{{fullname}}
                     </h6>
+                    {{#coursehidden}}
+                        <span class="badge badge-secondary mr-2">{{#str}} coursehiddenbadge, local_edtutor {{/str}}</span>
+                    {{/coursehidden}}
                     <span class="small text-muted mr-auto">
                         {{#str}} lastcourseaccess, local_edtutor {{/str}}: {{lastaccess}}
                     </span>
+                    {{> local_edtutor/dashboard_course_hide_toggle }}
                     {{#canloginas}}
                         <a class="btn btn-outline-primary btn-sm" href="{{loginasurl}}">
                             <i class="fa-solid fa-right-to-bracket mr-1" aria-hidden="true"></i>
