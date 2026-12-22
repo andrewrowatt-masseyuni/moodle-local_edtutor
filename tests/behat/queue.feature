@@ -8,6 +8,7 @@ Feature: Complete escalated submissions
     Given the following "users" exist:
       | username | firstname | lastname | idnumber |
       | manager1 | Manager   | One      |          |
+      | support1 | Support   | One      |          |
       | tutor1   | Tutor     | One      |          |
       | student1 | Student   | One      | STU001   |
     And the following config values are set as admin:
@@ -27,6 +28,7 @@ Feature: Complete escalated submissions
     And the following "role assigns" exist:
       | user     | role           | contextlevel | reference |
       | manager1 | edtutormanager | System       |           |
+      | support1 | edtutorsupport | System       |           |
     And I change the window size to "large"
 
   Scenario: Support staff view an escalated submission and mark it complete
@@ -43,3 +45,13 @@ Feature: Complete escalated submissions
     And I press "Mark as completed"
     Then I should see "The submission has been marked as completed"
     And I should see "Completed manually"
+
+  Scenario: Education tutor support staff open the queue from the user menu
+    Given I log in as "support1"
+    When I follow "Education Tutor submission queue" in the user menu
+    Then I should see "Submissions awaiting manual completion"
+    And I should see "Student One"
+
+  Scenario: Users who cannot process submissions do not see the queue in the user menu
+    When I log in as "tutor1"
+    Then "Education Tutor submission queue" "link" should not exist in the user menu

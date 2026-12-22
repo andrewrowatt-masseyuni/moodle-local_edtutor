@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'local_edtutor';
-$plugin->release      = '1.5.0';
-$plugin->version      = 2026122203;
+$plugin->release      = '1.6.0';
+$plugin->version      = 2026122206;
 $plugin->requires     = 2024100700;
 $plugin->supported    = [405, 405];
 $plugin->maturity     = MATURITY_BETA;

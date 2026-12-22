@@ -444,29 +444,20 @@ class manager {
     }
 
     /**
-     * User ids of the staff notified when a submission is escalated (resolved from usernames).
+     * User ids of the staff notified when a submission is escalated.
      *
-     * This list only controls who receives the escalation notification; access to the
-     * queue is controlled by the local/edtutor:processsubmissions capability.
+     * These are the users holding both local/edtutor:receiveescalations and
+     * local/edtutor:processsubmissions in the system context, so every recipient can
+     * open the submission. Only role assignments count: site admins are not notified
+     * unless they also hold a role granting both capabilities.
      *
      * @return int[]
      */
-    public static function get_support_staff_userids(): array {
-        global $DB;
-        $raw = (string)get_config('local_edtutor', 'supportstaff');
-        if (trim($raw) === '') {
-            return [];
-        }
-        $usernames = preg_split('/[\s,]+/', trim($raw), -1, PREG_SPLIT_NO_EMPTY);
-        $usernames = array_values(array_unique(array_map(function ($username) {
-            return \core_text::strtolower(trim($username));
-        }, $usernames)));
-        if (empty($usernames)) {
-            return [];
-        }
-        [$insql, $params] = $DB->get_in_or_equal($usernames, SQL_PARAMS_NAMED);
-        $records = $DB->get_records_select('user', "deleted = 0 AND username $insql", $params, '', 'id, username');
-        return array_keys($records);
+    public static function get_escalation_recipient_userids(): array {
+        $context = \context_system::instance();
+        $users = get_users_by_capability($context, 'local/edtutor:receiveescalations', 'u.id', 'u.id ASC');
+        $processors = get_users_by_capability($context, 'local/edtutor:processsubmissions', 'u.id');
+        return array_map('intval', array_keys(array_intersect_key($users, $processors)));
     }
 
     /**
@@ -554,18 +545,17 @@ class manager {
     }
 
     /**
-     * Role id for the configured education tutor role shortname, or null if unset/not found.
+     * Id of the education tutor role selected in the plugin settings, or null if none is selected or it no longer exists.
      *
      * @return int|null
      */
     public static function get_tutor_roleid(): ?int {
         global $DB;
-        $shortname = trim((string)get_config('local_edtutor', 'roleshortname'));
-        if ($shortname === '') {
+        $roleid = (int)get_config('local_edtutor', 'tutorroleid');
+        if (!$roleid || !$DB->record_exists('role', ['id' => $roleid])) {
             return null;
         }
-        $roleid = $DB->get_field('role', 'id', ['shortname' => $shortname]);
-        return $roleid ? (int)$roleid : null;
+        return $roleid;
     }
 
     /**

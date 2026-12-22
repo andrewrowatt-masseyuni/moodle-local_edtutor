@@ -94,7 +94,7 @@ if ($data = $form->get_data()) {
     if ($added && manager::can_provision_tutor_role() && !manager::sync_tutor_role($tutorid)) {
         redirect(
             $baseurl,
-            get_string('allocationaddednorole', 'local_edtutor', get_config('local_edtutor', 'roleshortname')),
+            get_string('allocationaddednorole', 'local_edtutor'),
             null,
             \core\output\notification::NOTIFY_WARNING
         );

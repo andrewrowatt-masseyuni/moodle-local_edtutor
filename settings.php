@@ -28,14 +28,6 @@ if ($hassiteconfig) {
     $settings = new admin_settingpage('local_edtutor', get_string('pluginname', 'local_edtutor'));
     $ADMIN->add('localplugins', $settings);
 
-    $settings->add(new admin_setting_configtextarea(
-        'local_edtutor/supportstaff',
-        get_string('settings:supportstaff', 'local_edtutor'),
-        get_string('settings:supportstaff_desc', 'local_edtutor'),
-        '',
-        PARAM_RAW
-    ));
-
     $settings->add(new admin_setting_configtext(
         'local_edtutor/supportcourseid',
         get_string('settings:supportcourseid', 'local_edtutor'),
@@ -44,12 +36,22 @@ if ($hassiteconfig) {
         PARAM_INT
     ));
 
-    $settings->add(new admin_setting_configtext(
-        'local_edtutor/roleshortname',
-        get_string('settings:roleshortname', 'local_edtutor'),
-        get_string('settings:roleshortname_desc', 'local_edtutor'),
-        'edtutor',
-        PARAM_ALPHANUMEXT
+    // Only roles that can be assigned at system level can be given to tutors there.
+    // The role list is only needed when the settings are being displayed or saved.
+    $tutorroles = [0 => get_string('none')];
+    $defaulttutorroleid = 0;
+    if ($ADMIN->fulltree) {
+        $systemroleids = get_roles_for_contextlevels(CONTEXT_SYSTEM);
+        $rolenames = role_get_names(context_system::instance(), ROLENAME_ORIGINAL, true);
+        $tutorroles += array_intersect_key($rolenames, array_flip($systemroleids));
+        $defaulttutorroleid = (int)$DB->get_field('role', 'id', ['shortname' => 'edtutor']);
+    }
+    $settings->add(new admin_setting_configselect(
+        'local_edtutor/tutorroleid',
+        get_string('settings:tutorrole', 'local_edtutor'),
+        get_string('settings:tutorrole_desc', 'local_edtutor'),
+        $defaulttutorroleid,
+        $tutorroles
     ));
 
     $settings->add(new admin_setting_configtext(
@@ -61,7 +63,7 @@ if ($hassiteconfig) {
     ));
 
     // Admin menu links to the management pages (each page also enforces its own capability,
-    // so managers and support staff can reach them directly by URL too).
+    // so users with the capability can reach them directly by URL too).
     $ADMIN->add('localplugins', new admin_externalpage(
         'local_edtutor_allocations',
         get_string('manageallocations', 'local_edtutor'),

@@ -19,7 +19,7 @@ namespace local_edtutor;
 use core\message\message;
 
 /**
- * Sends notifications to the configured support staff.
+ * Sends notifications to the education tutor support staff.
  *
  * @package    local_edtutor
  * @copyright  2026 Andrew Rowatt <A.J.Rowatt@massey.ac.nz>
@@ -29,12 +29,16 @@ class notification {
     /**
      * Notify support staff that a submission needs to be completed manually.
      *
+     * Recipients are the users holding local/edtutor:receiveescalations and
+     * local/edtutor:processsubmissions in the system context (the "Education tutor
+     * support" role). Each can turn the notification off in their notification preferences.
+     *
      * @param submission $submission The escalated submission record.
      */
     public static function notify_escalation(submission $submission): void {
         global $DB;
 
-        $recipients = manager::get_support_staff_userids();
+        $recipients = manager::get_escalation_recipient_userids();
         if (empty($recipients)) {
             return;
         }

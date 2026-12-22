@@ -55,9 +55,16 @@ $capabilities = [
         'riskbitmask'  => RISK_PERSONAL,
         'captype'      => 'write',
         'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes'   => [
-            'manager' => CAP_ALLOW,
-        ],
+        'archetypes'   => [],
+    ],
+
+    // Receive a notification when a submission needs to be completed manually.
+    // Recipients must also hold local/edtutor:processsubmissions to be notified.
+    'local/edtutor:receiveescalations' => [
+        'riskbitmask'  => RISK_PERSONAL,
+        'captype'      => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes'   => [],
     ],
 
     // Manage the tutor to student allocations.

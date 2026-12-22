@@ -32,7 +32,8 @@ class user_menu {
      * @param \core_user\hook\extend_user_menu $hook The user menu hook.
      */
     public static function extend_user_menu(\core_user\hook\extend_user_menu $hook): void {
-        self::add_dashboard_link($hook);
+        $dashboardadded = self::add_dashboard_link($hook);
+        self::add_queue_link($hook, $dashboardadded);
         self::add_submit_link($hook);
         self::add_preferences_link($hook);
         self::add_manageallocations_link($hook);
@@ -45,11 +46,12 @@ class user_menu {
      * Shown on every page for users who hold any of the tutor capabilities.
      *
      * @param \core_user\hook\extend_user_menu $hook The user menu hook.
+     * @return bool Whether the link was added.
      */
-    private static function add_dashboard_link(\core_user\hook\extend_user_menu $hook): void {
+    private static function add_dashboard_link(\core_user\hook\extend_user_menu $hook): bool {
         $tutorcaps = ['local/edtutor:submit', 'local/edtutor:loginas', 'local/edtutor:setpreferences'];
         if (!has_any_capability($tutorcaps, \context_system::instance())) {
-            return;
+            return false;
         }
 
         $divider = new \stdClass();
@@ -63,6 +65,37 @@ class user_menu {
         $item->title = get_string('dashboardmenu', 'local_edtutor');
         $item->titleidentifier = 'dashboardmenu,local_edtutor';
         $item->pix = 'i/dashboard';
+        $hook->add_navitem($item);
+        return true;
+    }
+
+    /**
+     * Add an "Education Tutor submission queue" link to the user menu.
+     *
+     * Shown on every page for users who may process escalated submissions. It
+     * follows the dashboard link when that is shown, otherwise it starts its own group.
+     *
+     * @param \core_user\hook\extend_user_menu $hook The user menu hook.
+     * @param bool $afterdashboard Whether the dashboard link was just added.
+     */
+    private static function add_queue_link(\core_user\hook\extend_user_menu $hook, bool $afterdashboard): void {
+        if (!has_capability('local/edtutor:processsubmissions', \context_system::instance())) {
+            return;
+        }
+
+        if (!$afterdashboard) {
+            $divider = new \stdClass();
+            $divider->itemtype = 'divider';
+            $divider->titleidentifier = 'divider,local_edtutor';
+            $hook->add_navitem($divider);
+        }
+
+        $item = new \stdClass();
+        $item->itemtype = 'link';
+        $item->url = new \moodle_url('/local/edtutor/queue.php');
+        $item->title = get_string('submissionqueuemenu', 'local_edtutor');
+        $item->titleidentifier = 'submissionqueuemenu,local_edtutor';
+        $item->pix = 'i/report';
         $hook->add_navitem($item);
     }
 

@@ -22,6 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/upgradelib.php');
+
 /**
  * Create the education tutor system roles and assign their capabilities.
  *
@@ -77,10 +81,17 @@ function xmldb_local_edtutor_install() {
         assign_capability('moodle/role:assign', CAP_ALLOW, $managerroleid, $systemcontext->id);
     }
 
-    // Point the tutor role setting at the role we just created so that the
-    // allocation pages can find education tutors by role. An admin can still
-    // change this later to target a different role.
-    if (!get_config('local_edtutor', 'roleshortname')) {
-        set_config('roleshortname', 'edtutor', 'local_edtutor');
+    // Education tutor support: processes escalated submissions and is the only
+    // role notified when a submission needs to be completed manually.
+    local_edtutor_create_support_role();
+
+    // Point the tutor role setting at the education tutor role so that the
+    // allocation pages can find and assign education tutors by role. An admin
+    // can still choose a different role later.
+    if (!get_config('local_edtutor', 'tutorroleid')) {
+        $tutorroleid = $DB->get_field('role', 'id', ['shortname' => 'edtutor']);
+        if ($tutorroleid) {
+            set_config('tutorroleid', $tutorroleid, 'local_edtutor');
+        }
     }
 }

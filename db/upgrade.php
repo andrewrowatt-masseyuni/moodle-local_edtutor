@@ -22,6 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/upgradelib.php');
+
 /**
  * Upgrade the local_edtutor plugin.
  *
@@ -111,6 +115,39 @@ function xmldb_local_edtutor_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2026122203, 'local', 'edtutor');
+    }
+
+    if ($oldversion < 2026122204) {
+        // Escalation notifications now go to holders of local/edtutor:processsubmissions,
+        // so the support staff username list is no longer used.
+        unset_config('supportstaff', 'local_edtutor');
+
+        upgrade_plugin_savepoint(true, 2026122204, 'local', 'edtutor');
+    }
+
+    if ($oldversion < 2026122205) {
+        // Escalation notifications now go only to holders of local/edtutor:receiveescalations,
+        // granted by the new "Education tutor support" role. The new capability is not
+        // registered until after this upgrade runs, so register it before assigning it.
+        update_capabilities('local_edtutor');
+        local_edtutor_create_support_role();
+
+        upgrade_plugin_savepoint(true, 2026122205, 'local', 'edtutor');
+    }
+
+    if ($oldversion < 2026122206) {
+        // The education tutor role is now chosen from a list and stored by id
+        // rather than typed in as a shortname.
+        $shortname = trim((string)get_config('local_edtutor', 'roleshortname'));
+        if ($shortname !== '' && !get_config('local_edtutor', 'tutorroleid')) {
+            $roleid = $DB->get_field('role', 'id', ['shortname' => $shortname]);
+            if ($roleid) {
+                set_config('tutorroleid', $roleid, 'local_edtutor');
+            }
+        }
+        unset_config('roleshortname', 'local_edtutor');
+
+        upgrade_plugin_savepoint(true, 2026122206, 'local', 'edtutor');
     }
 
     return true;

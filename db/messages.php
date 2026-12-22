@@ -26,7 +26,9 @@ defined('MOODLE_INTERNAL') || die();
 
 $messageproviders = [
     // Sent to support staff when a submission could not be made automatically.
+    // Only offered to holders of the capability; each can turn it off in their notification preferences.
     'escalation' => [
+        'capability' => 'local/edtutor:receiveescalations',
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
