@@ -52,6 +52,38 @@ final class notification_test extends \advanced_testcase {
     }
 
     /**
+     * The HTML body links to the student's course profile, the assignment and the course.
+     */
+    public function test_html_body_links(): void {
+        $this->resetAfterTest();
+        $this->preventResetByRollback();
+
+        $this->create_user_with_role('edtutorsupport');
+        $submission = $this->create_escalated_submission();
+
+        $sink = $this->redirectMessages();
+        notification::notify_escalation($submission);
+        $messages = $sink->get_messages_by_component_and_type('local_edtutor', 'escalation');
+        $sink->close();
+
+        $this->assertCount(1, $messages);
+        $html = reset($messages)->fullmessagehtml;
+
+        $links = [
+            new \moodle_url('/user/view.php', [
+                'id' => $submission->get('studentid'),
+                'course' => $submission->get('courseid'),
+            ]),
+            new \moodle_url('/mod/assign/view.php', ['id' => $submission->get('cmid')]),
+            new \moodle_url('/course/view.php', ['id' => $submission->get('courseid')]),
+            new \moodle_url('/local/edtutor/view.php', ['id' => $submission->get('id')]),
+        ];
+        foreach ($links as $link) {
+            $this->assertStringContainsString('href="' . $link->out() . '"', $html);
+        }
+    }
+
+    /**
      * Receiving the notification also requires being able to process the submission.
      */
     public function test_requires_processsubmissions(): void {

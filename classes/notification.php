@@ -47,17 +47,41 @@ class notification {
         $cm = get_coursemodule_from_id('assign', $submission->get('cmid'), 0, false, IGNORE_MISSING);
         $url = new \moodle_url('/local/edtutor/view.php', ['id' => $submission->get('id')]);
 
+        $studentname = manager::name_with_username($submission->get('studentid'));
+        $assignmentname = $cm ? format_string($cm->name) : '';
+        $coursename = $course ? format_string($course->fullname) : '';
+        $reason = (string)$submission->get('failurereason');
+
         $a = (object)[
-            'student' => manager::name_with_username($submission->get('studentid')),
+            'student' => $studentname,
             'tutor' => manager::name_with_username($submission->get('tutorid')),
-            'assignment' => $cm ? format_string($cm->name) : '',
-            'course' => $course ? format_string($course->fullname) : '',
-            'reason' => (string)$submission->get('failurereason'),
+            'assignment' => $assignmentname,
+            'course' => $coursename,
+            'reason' => $reason,
             'url' => $url->out(false),
+        ];
+
+        // The HTML body uses the same string, with the student, assignment and course linked.
+        $studenturl = new \moodle_url('/user/view.php', [
+            'id' => $submission->get('studentid'),
+            'course' => $course ? $course->id : SITEID,
+        ]);
+        $ahtml = (object)[
+            'student' => \html_writer::link($studenturl, s($studentname)),
+            'tutor' => s($a->tutor),
+            'assignment' => $cm
+                ? \html_writer::link(new \moodle_url('/mod/assign/view.php', ['id' => $cm->id]), $assignmentname)
+                : '',
+            'course' => $course
+                ? \html_writer::link(new \moodle_url('/course/view.php', ['id' => $course->id]), $coursename)
+                : '',
+            'reason' => s($reason),
+            'url' => \html_writer::link($url, $url->out()),
         ];
 
         $subject = get_string('escalation_subject', 'local_edtutor', $a);
         $body = get_string('escalation_body', 'local_edtutor', $a);
+        $bodyhtml = text_to_html(get_string('escalation_body', 'local_edtutor', $ahtml));
         $small = get_string('escalation_small', 'local_edtutor', $a);
 
         foreach ($recipients as $userid) {
@@ -69,7 +93,7 @@ class notification {
             $message->subject = $subject;
             $message->fullmessage = $body;
             $message->fullmessageformat = FORMAT_PLAIN;
-            $message->fullmessagehtml = text_to_html($body);
+            $message->fullmessagehtml = $bodyhtml;
             $message->smallmessage = $small;
             $message->notification = 1;
             $message->courseid = $course ? $course->id : SITEID;
