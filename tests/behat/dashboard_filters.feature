@@ -167,3 +167,15 @@ Feature: Education tutors can filter the dashboard
     Then I should see "Future assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
     And I should see "Overdue assign" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
     And I should not see "Handed in work" in the "[data-region='local_edtutor-view-bycourse']" "css_element"
+
+  Scenario: Work pending manual submission counts as submitted
+    Given the following "local_edtutor > submissions" exist:
+      | student  | tutor  | activity |
+      | student1 | tutor1 | assign1  |
+    And I am on the "local_edtutor > dashboard" page logged in as "tutor1"
+    When I set the field "Student" to "Anne Student (student1)"
+    Then I should not see "Overdue assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    When I set the field "Status" to "Submitted, awaiting grade"
+    Then I should see "Overdue assign" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And I should see "Pending manual submission" in the "[data-region='local_edtutor-view-bystudent']" "css_element"
+    And "Submit" "link" should not exist in the "//div[@data-region='local_edtutor-view-bystudent']//div[@data-region='local_edtutor-activityrow'][contains(., 'Overdue assign')]" "xpath_element"

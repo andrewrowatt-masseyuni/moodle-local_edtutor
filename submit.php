@@ -75,10 +75,48 @@ if ($cmid && !isset($assigns[$cmid])) {
     throw new moodle_exception('error:invalidassignment', 'local_edtutor');
 }
 
+// The student's status on each assignment in the chosen course, used to
+// group the assignment choices and for the upload card. A visible grade means
+// the work was handed in, possibly by some other means, so it is never
+// overdue or not submitted (as on the dashboard). Work already handed in
+// through this page and waiting for support staff is pending, unless Moodle
+// shows it submitted or graded since. Assessments the tutor has hidden on
+// their dashboard are listed last whatever their status. Only work the
+// student has not submitted (overdue or not submitted) can be submitted on
+// their behalf; hidden assessments included.
+$assignstatus = [];
+if ($studentid && $courseid && $assigns) {
+    require_once($CFG->dirroot . '/mod/assign/locallib.php');
+    $pending = manager::get_pending_submissions([$studentid], $courseid);
+    $hidden = manager::get_hidden_assessments($tutorid);
+    foreach ($assigns as $acmid => $acm) {
+        $astatus = manager::get_assignment_status(new assign($acm->context, $acm, $acm->get_course()), $studentid);
+        $astatus->gradetext = manager::get_visible_grades($acm, [$studentid])[$studentid] ?? '';
+        $astatus->pending = $pending[$studentid . '-' . $acmid] ?? null;
+        $astatus->hidden = isset($hidden[$studentid . '-' . $acmid]);
+        if ($astatus->gradetext !== '') {
+            $astatus->state = 'graded';
+        } else if ($astatus->submitted) {
+            $astatus->state = 'submitted';
+        } else if ($astatus->pending) {
+            $astatus->state = 'pending';
+        } else if ($astatus->overdue) {
+            $astatus->state = 'overdue';
+        } else {
+            $astatus->state = 'notsubmitted';
+        }
+        $astatus->group = $astatus->hidden ? 'hidden' : $astatus->state;
+        $astatus->selectable = in_array($astatus->state, ['overdue', 'notsubmitted']);
+        $assignstatus[$acmid] = $astatus;
+    }
+}
+
 // Build and process the submission form before any output (so redirects work cleanly).
+// A submitted, graded or pending assignment gets no form, so nothing can be
+// posted for it either.
 $form = null;
 $types = null;
-if ($studentid && $courseid && $cmid) {
+if ($studentid && $courseid && $cmid && $assignstatus[$cmid]->selectable) {
     $cm = $assigns[$cmid];
     $types = submission_service::enabled_submission_types($cm);
 
@@ -132,75 +170,183 @@ if (empty($students)) {
     die;
 }
 
-// Step 1: choose the student.
+// Render one step's auto-submitting select: $url carries the earlier choices.
+$renderselect = function (moodle_url $url, string $name, array $options, int $selected, string $label) use ($OUTPUT): string {
+    $select = new single_select($url, $name, $options, $selected);
+    $select->label = $label;
+    $select->class = 'singleselect local_edtutor-select';
+    return $OUTPUT->render($select);
+};
+
+$steps = [];
+
+// Step 1: choose the student. A pre-filled course is carried through so it
+// survives changing the student.
 $studentoptions = [];
 foreach ($students as $sid => $user) {
     $studentoptions[$sid] = fullname($user) . ' (' . $user->username . ')';
 }
-// Carry a pre-filled course through so it survives changing the student.
 $studenturl = $courseid ? new moodle_url($baseurl, ['courseid' => $courseid]) : $baseurl;
-$select = new single_select($studenturl, 'studentid', $studentoptions, $studentid);
-$select->label = get_string('selectstudent', 'local_edtutor') . ': ';
-echo $OUTPUT->render($select);
+$steps[] = [
+    'label' => get_string('selectstudent', 'local_edtutor'),
+    'complete' => (bool)$studentid,
+    'selecthtml' => $renderselect(
+        $studenturl,
+        'studentid',
+        $studentoptions,
+        $studentid,
+        get_string('selectstudent', 'local_edtutor')
+    ),
+];
 
 // Step 2: choose the course.
-if ($studentid) {
-    if (empty($courses)) {
-        echo $OUTPUT->notification(get_string('nocoursesforstudent', 'local_edtutor'), 'info');
-        echo $OUTPUT->footer();
-        die;
-    }
+$step = ['label' => get_string('selectcourse', 'local_edtutor'), 'complete' => $studentid && $courseid];
+if (!$studentid) {
+    $step['hint'] = get_string('choosestudentfirst', 'local_edtutor');
+} else if (empty($courses)) {
+    $step['message'] = get_string('nocoursesforstudent', 'local_edtutor');
+} else {
     $courseoptions = [];
     foreach ($courses as $cid => $course) {
         $courseoptions[$cid] = format_string($course->fullname) . ' (' . format_string($course->shortname) . ')';
     }
-    $select = new single_select(
+    $step['selecthtml'] = $renderselect(
         new moodle_url($baseurl, ['studentid' => $studentid]),
         'courseid',
         $courseoptions,
-        $courseid
+        $courseid,
+        get_string('selectcourse', 'local_edtutor')
     );
-    $select->label = get_string('selectcourse', 'local_edtutor') . ': ';
-    echo $OUTPUT->render($select);
 }
+$steps[] = $step;
 
 // Step 3: choose the assignment.
-if ($studentid && $courseid) {
-    if (empty($assigns)) {
-        echo $OUTPUT->notification(get_string('noassignmentsincourse', 'local_edtutor'), 'info');
-        echo $OUTPUT->footer();
-        die;
+$step = ['label' => get_string('selectassignment', 'local_edtutor'), 'complete' => (bool)$form];
+if (!$studentid || !$courseid) {
+    $step['hint'] = get_string('choosecoursefirst', 'local_edtutor');
+} else if (empty($assigns)) {
+    $step['message'] = get_string('noassignmentsincourse', 'local_edtutor');
+} else {
+    // Group the assignments by the student's status on each, most urgent
+    // first, ordered by due date within a group (no due date last). Only work
+    // still outstanding can be chosen, and only it shows its due date; the
+    // rest is listed but disabled.
+    $groups = array_fill_keys(['overdue', 'notsubmitted', 'pending', 'submitted', 'graded', 'hidden'], []);
+    foreach ($assignstatus as $acmid => $astatus) {
+        $groups[$astatus->group][$acmid] = $astatus;
     }
-    $assignoptions = [];
-    foreach ($assigns as $acmid => $acm) {
-        $assignoptions[$acmid] = format_string($acm->get_formatted_name());
+    $grouplabels = [
+        'pending' => get_string('status_escalated', 'local_edtutor'),
+        'hidden' => get_string('hiddenondashboard', 'local_edtutor'),
+    ];
+    $selectgroups = [];
+    foreach ($groups as $group => $members) {
+        if (!$members) {
+            continue;
+        }
+        uasort($members, fn($a, $b) => ($a->duedate ?: PHP_INT_MAX) <=> ($b->duedate ?: PHP_INT_MAX));
+        $groupoptions = [];
+        foreach ($members as $acmid => $astatus) {
+            $name = $assigns[$acmid]->get_formatted_name();
+            if ($astatus->duedate && $astatus->selectable) {
+                $name = get_string('assignmentoptiondue', 'local_edtutor', (object)[
+                    'name' => $name,
+                    'date' => userdate($astatus->duedate, get_string('strftimedate', 'langconfig')),
+                ]);
+            }
+            $groupoptions[] = [
+                'value' => $acmid,
+                'name' => $name,
+                'selected' => $acmid === $cmid,
+                'disabled' => !$astatus->selectable,
+            ];
+        }
+        $selectgroups[] = [
+            'label' => $grouplabels[$group] ?? get_string($group, 'local_edtutor'),
+            'options' => $groupoptions,
+        ];
     }
-    $select = new single_select(
-        new moodle_url($baseurl, ['studentid' => $studentid, 'courseid' => $courseid]),
-        'cmid',
-        $assignoptions,
-        $cmid
-    );
-    $select->label = get_string('selectassignment', 'local_edtutor') . ': ';
-    echo $OUTPUT->render($select);
+    $step['selecthtml'] = $OUTPUT->render_from_template('local_edtutor/submit_select', [
+        'action' => $baseurl->out(false),
+        'formid' => html_writer::random_id('single_select_f'),
+        'id' => html_writer::random_id('single_select'),
+        'name' => 'cmid',
+        'label' => get_string('selectassignment', 'local_edtutor'),
+        'params' => [
+            ['name' => 'studentid', 'value' => $studentid],
+            ['name' => 'courseid', 'value' => $courseid],
+        ],
+        'hasselected' => isset($assigns[$cmid]),
+        'groups' => $selectgroups,
+    ]);
+}
+$steps[] = $step;
+
+// Number the steps and mark the first unfinished one with a choice to make.
+$currentset = false;
+foreach ($steps as $i => $step) {
+    $steps[$i] += ['selecthtml' => '', 'message' => '', 'hint' => ''];
+    $steps[$i]['number'] = $i + 1;
+    $steps[$i]['current'] = !$currentset && !$step['complete'] && empty($step['hint']);
+    $currentset = $currentset || $steps[$i]['current'];
 }
 
-// Step 4: the upload form.
-if ($form) {
-    echo $OUTPUT->heading($assigns[$cmid]->get_formatted_name(), 4);
-    // Flag any enabled submission type the tutor cannot fill in here.
-    if (!empty($types->unsupported)) {
-        echo html_writer::start_div('local_edtutor_unsupported');
-        foreach ($types->unsupported as $typename) {
-            echo $OUTPUT->notification(
-                get_string('unsupportedsubmissiontype', 'local_edtutor', $typename),
-                'info',
-                false
-            );
+// Step 4: the upload form, with the student's status on the assignment. An
+// assignment that cannot be submitted on the student's behalf (reached by an
+// old link, say) shows its status and why instead of the form.
+$upload = null;
+if ($studentid && $courseid && isset($assigns[$cmid])) {
+    $cm = $assigns[$cmid];
+    $status = $assignstatus[$cmid];
+    $complete = in_array($status->state, ['graded', 'submitted', 'pending']);
+    // Explain why the work was already handed in and is waiting for support
+    // staff, linking to it for the tutor who made it or anyone who processes the queue.
+    $pendingwarning = '';
+    $pendingurl = '';
+    $notice = '';
+    if (in_array($status->state, ['submitted', 'graded'])) {
+        $notice = get_string('alreadysubmittednotice', 'local_edtutor');
+    } else if ($status->state === 'pending') {
+        $pendingwarning = get_string('pendingsubmissionwarning', 'local_edtutor', (object)[
+            'date' => userdate($status->pending->get('timecreated')),
+            'tutor' => manager::name_with_username($status->pending->get('tutorid')),
+        ]);
+        if ((int)$status->pending->get('tutorid') === $tutorid || manager::can_process($tutorid, $context)) {
+            $pendingurl = (new moodle_url('/local/edtutor/view.php', ['id' => $status->pending->get('id')]))->out(false);
         }
-        echo html_writer::end_div();
     }
-    $form->display();
+    $upload = [
+        'assignmentname' => $cm->get_formatted_name(),
+        'studentname' => $studentoptions[$studentid],
+        'coursename' => format_string($courses[$courseid]->fullname),
+        'status' => [
+            'submitted' => $status->submitted,
+            'complete' => $complete,
+            'hasduedate' => $status->duedate > 0,
+            'duedate' => $status->duedate > 0 ? userdate($status->duedate) : '',
+            'extension' => $status->extension,
+            'overdue' => $status->state === 'overdue',
+            'pending' => $status->state === 'pending',
+            'hasgrade' => $status->gradetext !== '',
+            'gradetext' => $status->gradetext,
+        ],
+        'hidden' => $status->hidden,
+        'pendingwarning' => $pendingwarning,
+        'pendingurl' => $pendingurl,
+        'notice' => $notice,
+        // Flag any enabled submission type the tutor cannot fill in here.
+        'unsupported' => $form ? array_map(
+            fn($typename) => get_string('unsupportedsubmissiontype', 'local_edtutor', $typename),
+            array_values($types->unsupported)
+        ) : [],
+        'formhtml' => $form ? $form->render() : '',
+    ];
 }
+
+echo $OUTPUT->render_from_template('local_edtutor/submit_page', [
+    'steps' => $steps,
+    'hasupload' => !empty($upload),
+    'upload' => $upload,
+]);
 
 echo $OUTPUT->footer();

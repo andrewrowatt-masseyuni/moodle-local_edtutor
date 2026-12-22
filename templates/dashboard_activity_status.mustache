@@ -21,7 +21,10 @@
     Education Tutor dashboard.
 
     A visible grade overrides the submission status: a graded activity shows
-    only its Grade pill, never Submitted, Not submitted or Overdue. Without a
+    only its Grade pill, never Submitted, Not submitted or Overdue. Work a
+    tutor handed in on the student's behalf that is waiting for support staff
+    shows a Pending manual submission pill instead of Not submitted or
+    Overdue, and counts as complete. Without a
     submission in Moodle the work is taken to have been handed in by some
     other means.
 
@@ -40,6 +43,7 @@
 
     Classes required for CSS:
     * local_edtutor-noduedate - Subtle styling of the No due date pill.
+    * local_edtutor-pending - Amber styling of the Pending manual submission pill.
     * local_edtutor-grade - Subtle green styling of the Grade pill.
     * local_edtutor-grade-text - Carries the Grade pill's text colour, so
       themes that colour every link (e.g. Snap) cannot override it.
@@ -49,7 +53,10 @@
 
     Context variables required for this template:
     * submitted - Whether the student has submitted.
-    * complete - Whether the work is complete: submitted, or graded by some other means.
+    * complete - Whether the work is complete: submitted, graded by some other means,
+      or pending manual submission.
+    * pending - Whether a tutor handed the work in on the student's behalf and it is
+      waiting for support staff to submit it manually.
     * hasduedate - Whether a due date applies.
     * duedate - Effective due date (extension, override or default), formatted.
     * extension - Whether an extension is applied.
@@ -62,6 +69,7 @@
     {
         "submitted": false,
         "complete": false,
+        "pending": false,
         "hasduedate": true,
         "duedate": "Friday, 4 July 2025, 5:00 PM",
         "extension": true,
@@ -80,6 +88,13 @@
         </span>
     {{/hasgrade}}
 {{/submitted}}
+{{#pending}}
+    <span class="badge local_edtutor-pending" tabindex="0" data-toggle="tooltip"
+          title="{{#str}} pendingtooltip, local_edtutor {{/str}}">
+        <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+        {{#str}} status_escalated, local_edtutor {{/str}}
+    </span>
+{{/pending}}
 {{^complete}}
     <span class="badge badge-secondary">{{#str}} notsubmitted, local_edtutor {{/str}}</span>
     {{#hasduedate}}

@@ -107,6 +107,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
         $lastaccess = manager::get_last_course_access(array_keys($students));
         $hiddenassessments = manager::get_hidden_assessments($this->tutorid);
         $hiddencourses = manager::get_hidden_courses($this->tutorid);
+        $pendingsubmissions = manager::get_pending_submissions(array_keys($students));
 
         $upcomingdays = (int)get_config('local_edtutor', 'upcomingdays') ?: 14;
         $cutoff = time() + $upcomingdays * DAYSECS;
@@ -173,7 +174,12 @@ class dashboard implements \core\output\named_templatable, \renderable {
                     $gradetext = $grades[$cm->id][$studentid] ?? '';
                     // A grade means the work was handed in by some other means (on paper,
                     // by email, ...), so it counts as complete: never not submitted or overdue.
-                    $complete = $status->submitted || $gradetext !== '';
+                    // So does work a tutor handed in on behalf of the student that is
+                    // waiting for support staff to submit it manually: for filtering it
+                    // is treated as submitted.
+                    $pending = !$status->submitted && $gradetext === ''
+                        && isset($pendingsubmissions[$studentid . '-' . $cm->id]);
+                    $complete = $status->submitted || $gradetext !== '' || $pending;
                     $overdue = $status->overdue && !$complete;
 
                     $submiturl = (new \moodle_url('/local/edtutor/submit.php', [
@@ -218,6 +224,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
                         'duedate' => $status->duedate > 0 ? userdate($status->duedate) : '',
                         'extension' => $status->extension,
                         'overdue' => $overdue,
+                        'pending' => $pending,
                         'hasgrade' => $gradetext !== '',
                         'gradetext' => $gradetext,
                         'gradeurl' => $gradeurl,
@@ -384,7 +391,7 @@ class dashboard implements \core\output\named_templatable, \renderable {
     /**
      * Classify an activity row for the timeframe filter.
      *
-     * @param bool $complete Whether the work is complete: submitted, or graded.
+     * @param bool $complete Whether the work is complete: submitted, graded, or pending manual submission.
      * @param bool $overdue Whether the activity is overdue for the student.
      * @param int $duedate Effective due date timestamp, 0 when none.
      * @param int $cutoff Latest due date timestamp that still counts as upcoming.
@@ -434,8 +441,9 @@ class dashboard implements \core\output\named_templatable, \renderable {
      * filter. The 'graded' filter shows
      * every assessment with a grade the student can see, whatever its due
      * date, and the 'awaitinggrade' filter every submitted assessment without
-     * one. Mirrors the client side rule in the local_edtutor/dashboard AMD
-     * module.
+     * one (including work pending manual submission, which counts as
+     * submitted). Mirrors the client side rule in the local_edtutor/dashboard
+     * AMD module.
      *
      * @param string $rowtimeframe Row classification from timeframe_for().
      * @param bool $hasduedate Whether an effective due date applies.

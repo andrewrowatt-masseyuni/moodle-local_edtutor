@@ -20,7 +20,7 @@
     One activity row on the Education Tutor dashboard by-student view.
 
     The submit on behalf button is offered only while the work is not
-    complete (neither submitted nor graded).
+    complete (neither submitted, graded nor pending manual submission).
 
     Quizzes cannot be submitted on behalf of a student, so their action
     button is disabled with an explanatory tooltip. The cansubmit flag is
@@ -43,7 +43,8 @@
     * iconclass - Font Awesome classes for the activity type icon.
     * submittable - Whether the activity supports submit on behalf.
     * submitted - Whether the student has submitted.
-    * complete - Whether the work is complete: submitted, or graded by some other means.
+    * complete - Whether the work is complete: submitted, graded by some other means,
+      or pending manual submission.
     * hasduedate - Whether a due date applies.
     * duedate - Effective due date, formatted.
     * extension - Whether an extension is applied.

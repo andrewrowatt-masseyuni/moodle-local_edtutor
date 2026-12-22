@@ -1,0 +1,99 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_edtutor/submit_select
+
+    The assignment choice on the Submit on behalf of student page: a select
+    of assignments grouped by the student's status, in which only the ones
+    that can still be submitted on the student's behalf can be chosen.
+
+    It is built like core/single_select (and keeps its singleselect class, so
+    the core Behat singleselect step works with it), which cannot disable
+    options inside an option group: choosing an option submits the form, and
+    a Go button does so without JavaScript.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-ignore - On the placeholder option, which does not submit the form.
+
+    Classes required for CSS:
+    * local_edtutor-select - Lays the label and select out as a step row (see styles.css).
+
+    Context variables required for this template:
+    * action - Form target.
+    * formid - Form id.
+    * id - Select id.
+    * name - Parameter name.
+    * label - Visible label.
+    * params - Hidden parameters (name, value) carrying the earlier choices.
+    * hasselected - Whether one of the options is selected.
+    * groups - Option groups, each with a label and options (value, name,
+      selected, disabled). Option names are already escaped.
+
+    Example context (json):
+    {
+        "action": "https://example.com/local/edtutor/submit.php",
+        "formid": "single_select_f1",
+        "id": "single_select2",
+        "name": "cmid",
+        "label": "Assignment",
+        "params": [{"name": "studentid", "value": 3}, {"name": "courseid", "value": 5}],
+        "hasselected": false,
+        "groups": [
+            {"label": "Overdue", "options": [
+                {"value": 12, "name": "Assignment 1 – due 4 July 2025", "selected": false, "disabled": false}
+            ]},
+            {"label": "Submitted", "options": [
+                {"value": 13, "name": "Assignment 2", "selected": false, "disabled": true}
+            ]}
+        ]
+    }
+}}
+<div class="singleselect local_edtutor-select d-inline-block">
+    <form method="get" action="{{action}}" id="{{formid}}">
+        {{#params}}
+            <input type="hidden" name="{{name}}" value="{{value}}">
+        {{/params}}
+        <label for="{{id}}">{{label}}</label>
+        <select id="{{id}}" class="custom-select local_edtutor-select" name="{{name}}">
+            <option data-ignore value="" {{^hasselected}}selected{{/hasselected}}>{{#str}} choosedots, core {{/str}}</option>
+            {{#groups}}
+                <optgroup label="{{label}}">
+                    {{#options}}
+                        <option value="{{value}}" {{#selected}}selected{{/selected}} {{#disabled}}disabled{{/disabled}}>{{{name}}}</option>
+                    {{/options}}
+                </optgroup>
+            {{/groups}}
+        </select>
+        <noscript>
+            <input type="submit" class="btn btn-secondary ms-1" value="{{#str}} go, core {{/str}}">
+        </noscript>
+    </form>
+</div>
+{{#js}}
+require(['jquery', 'core/custom_interaction_events'], function($, CustomEvents) {
+    CustomEvents.define('#{{id}}', [CustomEvents.events.accessibleChange]);
+    $('#{{id}}').on(CustomEvents.events.accessibleChange, function() {
+        var ignore = $(this).find(':selected').attr('data-ignore');
+        if (typeof ignore === typeof undefined) {
+            $('#{{formid}}').submit();
+        }
+    });
+});
+{{/js}}

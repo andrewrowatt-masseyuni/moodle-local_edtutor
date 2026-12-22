@@ -102,6 +102,35 @@ class manager {
     }
 
     /**
+     * On-behalf submissions that await manual completion, for a set of students.
+     *
+     * Includes submissions made by any tutor, so a second tutor can see that
+     * the work has already been handed in.
+     *
+     * @param int[] $studentids
+     * @param int|null $courseid Only submissions in this course; null for every course.
+     * @return submission[] The latest escalated submission per student and assignment, keyed by "studentid-cmid".
+     */
+    public static function get_pending_submissions(array $studentids, ?int $courseid = null): array {
+        global $DB;
+        if (empty($studentids)) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED);
+        $select = "studentid {$insql} AND status = :status";
+        $params['status'] = submission::STATUS_ESCALATED;
+        if ($courseid !== null) {
+            $select .= ' AND courseid = :courseid';
+            $params['courseid'] = $courseid;
+        }
+        $pending = [];
+        foreach (submission::get_records_select($select, $params, 'id DESC') as $record) {
+            $pending[$record->get('studentid') . '-' . $record->get('cmid')] ??= $record;
+        }
+        return $pending;
+    }
+
+    /**
      * Courses a tutor has hidden, as a set keyed by "studentid-courseid".
      *
      * @param int $tutorid

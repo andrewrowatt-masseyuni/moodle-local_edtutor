@@ -1,0 +1,178 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_edtutor/submit_page
+
+    The Submit on behalf of student page: a numbered list of the choices
+    (student, course, assignment), then a card holding the upload form for the
+    chosen assignment.
+
+    Each step is either a core single_select (rendered in PHP so its
+    auto-submit-on-change behaviour is kept), a message explaining why there
+    is nothing to choose, or a placeholder naming the step that must be done
+    first. A step whose choice has been made shows a green tick.
+
+    The upload card names the student and course, shows the student's
+    submission status and due date using the dashboard's status badges, flags
+    submission types that cannot be filled in here, and holds the moodleform.
+    For an assignment that is already submitted, graded or pending manual
+    submission it explains why instead of showing the form.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Classes required for CSS:
+    * local_edtutor-submit and its -steps, -step, -stepmarker, -stepfield,
+      -steplabel, -stephint, -upload, -uploadheader, -uploadicon,
+      -uploadtitle, -uploadmeta, -uploadstatus and -pending parts (see styles.css).
+    * local_edtutor-select - Added to each step's single_select.
+    * local_edtutor_unsupported - Quieter info notifications.
+
+    Context variables required for this template:
+    * steps - The choice steps, each with:
+      * number - Step number shown in the marker.
+      * label - Step name, shown when the step has no select.
+      * complete - Whether a value has been chosen.
+      * current - Whether this is the next step to complete.
+      * selecthtml - Rendered single_select, or empty.
+      * message - Why there is nothing to choose (e.g. no courses), or empty.
+      * hint - Placeholder text for a step that is not yet available, or empty.
+    * hasupload - Whether the upload card is shown.
+    * upload - The upload card:
+      * assignmentname - Formatted assignment name.
+      * studentname - Student name with username.
+      * coursename - Formatted course name.
+      * status - Context for local_edtutor/dashboard_activity_status.
+      * hidden - Whether the tutor has hidden the assessment on their dashboard.
+      * pendingwarning - Warning that earlier work awaits manual submission, or empty.
+      * pendingurl - Link to that earlier submission, or empty when the tutor cannot view it.
+      * notice - Why a submitted or graded assignment cannot be submitted, or empty.
+      * unsupported - Unsupported submission type messages.
+      * formhtml - The rendered submission form; empty when the assignment
+        cannot be submitted on the student's behalf.
+
+    Example context (json):
+    {
+        "steps": [
+            {"number": 1, "label": "Student", "complete": true, "current": false,
+             "selecthtml": "<select class=\"custom-select\"><option>Anne Student (27010009)</option></select>"},
+            {"number": 2, "label": "Course", "complete": true, "current": false,
+             "selecthtml": "<select class=\"custom-select\"><option>Course 1</option></select>"},
+            {"number": 3, "label": "Assignment", "complete": false, "current": true,
+             "selecthtml": "<select class=\"custom-select\"><option>Choose...</option></select>"}
+        ],
+        "hasupload": true,
+        "upload": {
+            "assignmentname": "Assignment 1",
+            "studentname": "Anne Student (27010009)",
+            "coursename": "Course 1",
+            "status": {"submitted": false, "complete": false, "hasduedate": true,
+                       "duedate": "Friday, 4 July 2025, 5:00 PM", "extension": false,
+                       "overdue": false, "hasgrade": false},
+            "hidden": false,
+            "pendingwarning": "This work was already handed in on 1 July 2025 by Tutor One (tutor1) and is waiting for support staff to submit it manually. so it cannot be submitted again.",
+            "pendingurl": "https://example.com/local/edtutor/view.php?id=4",
+            "notice": "",
+            "unsupported": [],
+            "formhtml": "<form></form>"
+        }
+    }
+}}
+<div class="local_edtutor-submit">
+    <ol class="local_edtutor-submit-steps">
+        {{#steps}}
+            <li class="local_edtutor-submit-step{{#complete}} complete{{/complete}}{{#current}} current{{/current}}{{#hint}} pending{{/hint}}">
+                <span class="local_edtutor-submit-stepmarker" aria-hidden="true">
+                    {{#complete}}<i class="fa-solid fa-check"></i>{{/complete}}
+                    {{^complete}}{{number}}{{/complete}}
+                </span>
+                <div class="local_edtutor-submit-stepfield">
+                    {{#selecthtml}}
+                        {{{selecthtml}}}
+                    {{/selecthtml}}
+                    {{^selecthtml}}
+                        <span class="local_edtutor-submit-steplabel">{{label}}</span>
+                        {{#message}}
+                            <span class="local_edtutor-submit-stephint">
+                                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                {{message}}
+                            </span>
+                        {{/message}}
+                        {{#hint}}
+                            <span class="local_edtutor-submit-stephint">{{hint}}</span>
+                        {{/hint}}
+                    {{/selecthtml}}
+                </div>
+            </li>
+        {{/steps}}
+    </ol>
+
+    {{#hasupload}}
+        {{#upload}}
+            <section class="local_edtutor-submit-upload" aria-labelledby="local_edtutor-submit-uploadtitle">
+                <header class="local_edtutor-submit-uploadheader">
+                    <span class="local_edtutor-submit-uploadicon" aria-hidden="true">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                    </span>
+                    <div>
+                        <h3 class="local_edtutor-submit-uploadtitle" id="local_edtutor-submit-uploadtitle">{{assignmentname}}</h3>
+                        <div class="local_edtutor-submit-uploadmeta">
+                            <span><i class="fa-solid fa-user" aria-hidden="true"></i> {{studentname}}</span>
+                            <span><i class="fa-solid fa-book" aria-hidden="true"></i> {{coursename}}</span>
+                        </div>
+                        {{#status}}
+                            <div class="local_edtutor-submit-uploadstatus">
+                                {{> local_edtutor/dashboard_activity_status }}
+                                {{#hidden}}
+                                    <span class="badge badge-secondary ml-1">
+                                        <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                                        {{#str}} hiddenondashboard, local_edtutor {{/str}}
+                                    </span>
+                                {{/hidden}}
+                            </div>
+                        {{/status}}
+                    </div>
+                </header>
+                {{#pendingwarning}}
+                    <div class="alert alert-warning local_edtutor-submit-pending" role="status">
+                        <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+                        <span>
+                            {{pendingwarning}}
+                            {{#pendingurl}}
+                                <a href="{{pendingurl}}">{{#str}} viewsubmission, local_edtutor {{/str}}</a>
+                            {{/pendingurl}}
+                        </span>
+                    </div>
+                {{/pendingwarning}}
+                {{#notice}}
+                    <div class="alert alert-info" role="status">{{notice}}</div>
+                {{/notice}}
+                {{#unsupported.0}}
+                    <div class="local_edtutor_unsupported">
+                        {{#unsupported}}
+                            <div class="alert alert-info" role="status">{{.}}</div>
+                        {{/unsupported}}
+                    </div>
+                {{/unsupported.0}}
+                {{{formhtml}}}
+            </section>
+        {{/upload}}
+    {{/hasupload}}
+</div>

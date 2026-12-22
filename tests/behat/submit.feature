@@ -50,3 +50,21 @@ Feature: Submit an assignment on behalf of a student
     And I set the field "Online text" to "This is the student's work"
     And I press "Submit on behalf of student"
     Then I should see "Pending manual submission"
+
+  Scenario: Only assignments the student has not submitted can be chosen
+    Given the following "activities" exist:
+      | activity | course | idnumber | name           | assignsubmission_onlinetext_enabled | submissiondrafts |
+      | assign   | C1     | assign2  | Handed in work | 1                                   | 0                |
+      | assign   | C1     | assign3  | Pending work   | 1                                   | 0                |
+    And the following "mod_assign > submissions" exist:
+      | assign  | user     | onlinetext |
+      | assign2 | student1 | My essay   |
+    And the following "local_edtutor > submissions" exist:
+      | student  | tutor  | activity |
+      | student1 | tutor1 | assign3  |
+    And I am on the "local_edtutor > submit" page logged in as "tutor1"
+    When I select "Student One (student1)" from the "Student" singleselect
+    And I select "Course 1" from the "Course" singleselect
+    Then "//select[@name='cmid']//option[not(@disabled)][normalize-space(.)='Assignment 1']" "xpath_element" should exist
+    And "//select[@name='cmid']//optgroup[@label='Submitted']/option[@disabled][normalize-space(.)='Handed in work']" "xpath_element" should exist
+    And "//select[@name='cmid']//optgroup[@label='Pending manual submission']/option[@disabled][normalize-space(.)='Pending work']" "xpath_element" should exist
